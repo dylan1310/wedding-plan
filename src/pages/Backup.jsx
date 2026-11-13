@@ -1,0 +1,73 @@
+import { useRef, useState } from 'react'
+import { applyBackup, clearAppData, downloadBackup, hasPrevious, importInterrupted, lastExport, mergeState, parseBackup, restorePrevious, summarize } from '../backup.js'
+import { useStore } from '../store.jsx'
+
+export default function BackupCard() {
+  const { s } = useStore()
+  const fileRef = useRef()
+  const [parsed, setParsed] = useState(null)
+  const [msg, setMsg] = useState(null)
+  const last = lastExport()
+  const hasData = s.guests.length + Object.keys(s.done).length + s.favs.length > 0 || !!s.weddingDate || !!s.budget
+  const stale = hasData && (!last || Date.now() - Date.parse(last) > 14 * 864e5)
+  const ok = (t) => setMsg({ ok: true, t })
+  const bad = (t) => setMsg({ ok: false, t })
+
+  const onFile = async (e) => {
+    const f = e.target.files[0]; e.target.value = ''
+    setParsed(null); setMsg(null)
+    if (!f) return
+    if (f.size > 5 * 1024 * 1024) return bad('Tệp quá lớn (tối đa 5 MB).')
+    const r = parseBackup(await f.text(), f.size)
+    if (r.error) return bad(r.error)
+    setParsed(r)
+  }
+  const apply = (mode) => {
+    if (mode === 'replace' && hasData && !window.confirm('Thay thế toàn bộ dữ liệu hiện tại bằng bản sao lưu? Có thể hoàn tác bằng nút "Hoàn tác lần nhập gần nhất".')) return
+    const r = applyBackup(parsed, mode)
+    if (!r.ok) return bad(r.error)
+    ok('Đã nhập dữ liệu. Đang tải lại…'); setTimeout(() => location.reload(), 600)
+  }
+  const undo = () => {
+    if (!window.confirm('Hoàn tác lần nhập gần nhất?')) return
+    const r = restorePrevious(); if (!r.ok) return bad(r.error)
+    ok('Đã hoàn tác. Đang tải lại…'); setTimeout(() => location.reload(), 600)
+  }
+  const wipe = () => {
+    if (!window.confirm('Xóa toàn bộ dữ liệu kế hoạch cưới trên thiết bị này? Khóa AI được giữ lại. Nên xuất bản sao lưu trước.')) return
+    clearAppData(); location.href = '/'
+  }
+  return (
+    <div className="card" id="backup">
+      <h3>Sao lưu dữ liệu</h3>
+      <p style={{ color: 'var(--mut)', marginBottom: 8 }}>Dữ liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu trình duyệt là mất. Khóa AI không nằm trong bản sao lưu.</p>
+      <p data-testid="last-export" style={{ marginBottom: 8 }}>Lần xuất gần nhất: <b>{last ? new Date(last).toLocaleString('vi-VN') : 'chưa từng'}</b></p>
+      {stale && <p role="status" style={{ color: 'var(--red)', marginBottom: 8 }}>Anh chị chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
+      <div className="chips">
+        <button className="btn sm" onClick={() => { downloadBackup(); ok('Đã xuất tệp sao lưu.') }}>Xuất dữ liệu (JSON)</button>
+        <button className="btn sm" style={{ background: '#52525b' }} onClick={() => fileRef.current.click()}>Nhập từ tệp…</button>
+        {importInterrupted() && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c' }}>Lần nhập gần nhất bị gián đoạn, dữ liệu có thể chưa đầy đủ. Bấm "Hoàn tác lần nhập gần nhất" để quay lại dữ liệu trước đó.</p>}
+        {hasPrevious() && <button className="btn sm" style={{ background: '#52525b' }} onClick={undo}>Hoàn tác lần nhập gần nhất</button>}
+        <button className="btn sm" style={{ background: '#52525b' }} onClick={wipe}>Xóa dữ liệu</button>
+      </div>
+      <input ref={fileRef} type="file" accept="application/json,.json" aria-label="Chọn tệp sao lưu" data-testid="import-file" onChange={onFile} style={{ display: 'none' }} />
+      {msg && <p role={msg.ok ? 'status' : 'alert'} data-testid="backup-msg" style={{ marginTop: 8, color: msg.ok ? 'inherit' : 'var(--red)' }}>{msg.t}</p>}
+      {parsed && (
+        <div data-testid="import-preview" style={{ marginTop: 12 }}>
+          <h4>Xem trước bản sao lưu ({new Date(parsed.backup.exportedAt).toLocaleString('vi-VN')})</h4>
+          <table className="tbl"><tbody>{parsed.summary.map(([k, v]) => <tr key={k}><td>{k}</td><td><b>{v}</b></td></tr>)}</tbody></table>
+          {hasData && <>
+            <h4 style={{ marginTop: 8 }}>Hiện tại trên thiết bị</h4>
+            <table className="tbl"><tbody>{summarize(s).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>
+            <p style={{ color: 'var(--mut)', margin: '8px 0' }}>Gộp: giữ dữ liệu hiện có, thêm phần mới ({Object.keys(mergeState(s, parsed.state)).length ? 'khách, việc, yêu thích được hợp nhất' : ''}). Thay thế: ghi đè toàn bộ.</p>
+          </>}
+          <div className="chips">
+            {hasData && <button className="btn sm" onClick={() => apply('merge')}>Gộp vào dữ liệu hiện tại</button>}
+            <button className="btn sm" onClick={() => apply('replace')}>{hasData ? 'Thay thế dữ liệu hiện tại' : 'Nhập dữ liệu'}</button>
+            <button className="btn sm" style={{ background: '#52525b' }} onClick={() => setParsed(null)}>Hủy</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

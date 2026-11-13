@@ -1,0 +1,123 @@
+// Sao lưu / khôi phục dữ liệu localStorage. Khóa API AI (pc-ai) KHÔNG nằm trong bản sao lưu.
+import { isNative, shareTextFile } from './platform/share.js'
+import { SCHEMA_VERSION, STATE_KEY, migrateState, readRaw, writeRaw, removeRaw } from './storage.js'
+export { STATE_KEY }
+export const APP_ID = 'plan-cuoi'
+export const BACKUP_VERSION = 1
+export const DATA_KEYS = [STATE_KEY, 'pc-theme', 'pc-partner', 'pc-email', 'pc-phone', 'pc-blocked', 'pc-notif', 'pc-ref']
+const PREV_KEY = 'pc-backup-prev'
+const LAST_KEY = 'pc-last-export'
+const PENDING_KEY = 'pc-import-pending' // đặt trước khi ghi, xoá sau khi xong: còn lại nghĩa là lần nhập bị gián đoạn
+export const importInterrupted = () => get(PENDING_KEY) !== null
+export const MAX_BYTES = 5 * 1024 * 1024
+
+const get = readRaw
+
+export function buildBackup() {
+  const data = {}
+  for (const k of DATA_KEYS) { const v = get(k); if (v !== null) data[k] = v }
+  return { app: APP_ID, version: BACKUP_VERSION, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data }
+}
+
+export function downloadBackup() {
+  const b = buildBackup()
+  const json = JSON.stringify(b, null, 2)
+  const name = `plan-cuoi-backup-${b.exportedAt.slice(0, 10)}.json`
+  if (isNative()) {
+    // WKWebView không tải được blob: ghi tệp tạm rồi mở Share sheet.
+    shareTextFile(name, json).then(() => writeRaw(LAST_KEY, b.exportedAt)).catch(() => {})
+    return b
+  }
+  const blob = new Blob([json], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = name
+  document.body.appendChild(a); a.click(); a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  writeRaw(LAST_KEY, b.exportedAt)
+  return b
+}
+export const lastExport = () => get(LAST_KEY)
+export const hasPrevious = () => get(PREV_KEY) !== null
+
+// Đếm nội dung để xem trước
+export function summarize(stateObj) {
+  const s = stateObj || {}
+  const n = (x) => (Array.isArray(x) ? x.length : x && typeof x === 'object' ? Object.keys(x).length : 0)
+  return [
+    ['Tên', s.name || '(trống)'], ['Ngày cưới', s.weddingDate || '(chưa đặt)'], ['Ngân sách', s.budget ? Number(s.budget).toLocaleString('vi-VN') + 'đ' : '(chưa đặt)'],
+    ['Khách mời', n(s.guests)], ['Báo giá', n(s.quotes)], ['Nhật ký liên hệ', n(s.comms)], ['Việc đã tick', Object.values(s.done || {}).filter(Boolean).length], ['Việc tự thêm', n(s.extraTasks)],
+    ['Yêu thích', n(s.favs)], ['Nhà cung cấp đã chọn', n(s.picks)], ['Khoản chi', n(s.spent)], ['Tin nhắn Hoa', n(s.chat)],
+  ]
+}
+
+// Kiểm tra nội dung tệp. Trả về { error } hoặc { backup, state, summary }
+export function parseBackup(text, size = text?.length || 0) {
+  if (size > MAX_BYTES) return { error: 'Tệp quá lớn (tối đa 5 MB).' }
+  let b
+  try { b = JSON.parse(text) } catch { return { error: 'Tệp không phải JSON hợp lệ.' } }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return { error: 'Tệp không đúng định dạng sao lưu.' }
+  if (b.app !== APP_ID) return { error: 'Đây không phải bản sao lưu của Plan Cưới.' }
+  if (typeof b.version !== 'number') return { error: 'Bản sao lưu thiếu số phiên bản.' }
+  if (b.version > BACKUP_VERSION) return { error: `Bản sao lưu phiên bản ${b.version} mới hơn phiên bản ứng dụng hỗ trợ (${BACKUP_VERSION}). Hãy cập nhật ứng dụng.` }
+  if (b.version < 1) return { error: 'Phiên bản sao lưu không được hỗ trợ.' }
+  if (!b.data || typeof b.data !== 'object' || Array.isArray(b.data)) return { error: 'Bản sao lưu thiếu phần dữ liệu.' }
+  const data = {}
+  for (const k of DATA_KEYS) if (k in b.data) { if (typeof b.data[k] !== 'string') return { error: `Trường "${k}" không hợp lệ.` }; data[k] = b.data[k] }
+  if (!data[STATE_KEY]) return { error: 'Bản sao lưu không có dữ liệu kế hoạch cưới.' }
+  let state
+  try { state = JSON.parse(data[STATE_KEY]) } catch { return { error: 'Dữ liệu kế hoạch bị hỏng.' } }
+  if (!state || typeof state !== 'object' || Array.isArray(state)) return { error: 'Dữ liệu kế hoạch bị hỏng.' }
+  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'chat', 'quotes', 'comms', 'votes', 'diary', 'posts']) if (k in state && !Array.isArray(state[k])) return { error: `Trường "${k}" phải là danh sách.` }
+  for (const k of ['done', 'picks', 'spent']) if (k in state && (state[k] === null || typeof state[k] !== 'object' || Array.isArray(state[k]))) return { error: `Trường "${k}" không hợp lệ.` }
+  if ('budget' in state && typeof state.budget !== 'number') return { error: 'Ngân sách phải là số.' }
+  if (Number(state.schemaVersion) > SCHEMA_VERSION) return { error: `Dữ liệu trong bản sao lưu thuộc phiên bản ${state.schemaVersion}, mới hơn phiên bản ứng dụng hỗ trợ (${SCHEMA_VERSION}). Hãy cập nhật ứng dụng.` }
+  state = migrateState(state).state // bản sao lưu cũ được nâng cấp lên lược đồ hiện tại (chỉ thêm trường)
+  data[STATE_KEY] = JSON.stringify(state)
+  return { backup: b, data, state, summary: summarize(state) }
+}
+
+const uniq = (a, b) => { const seen = new Set(a.map((x) => JSON.stringify(x))); return [...a, ...b.filter((x) => !seen.has(JSON.stringify(x)))] }
+// Gộp: giữ dữ liệu hiện có, thêm phần mới; trường đơn lẻ ưu tiên dữ liệu hiện có nếu đã có giá trị.
+export function mergeState(cur, inc) {
+  const out = { ...inc, ...cur }
+  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'quotes', 'comms', 'votes', 'diary', 'posts', 'memory']) out[k] = uniq(cur[k] || [], inc[k] || [])
+  for (const k of ['done', 'picks', 'spent']) out[k] = { ...(inc[k] || {}), ...(cur[k] || {}) }
+  for (const k of ['name', 'partnerName', 'weddingDate', 'region']) out[k] = cur[k] || inc[k] || ''
+  out.budget = cur.budget || inc.budget || 0
+  out.chat = cur.chat?.length ? cur.chat : inc.chat || []
+  return out
+}
+
+// Áp dụng. Lưu bản chụp dữ liệu cũ để hoàn tác; nếu ghi lỗi giữa chừng thì khôi phục.
+export function applyBackup(parsed, mode = 'replace') {
+  const before = {}
+  for (const k of DATA_KEYS) { const v = get(k); if (v !== null) before[k] = v }
+  const next = { ...parsed.data }
+  if (mode === 'merge') {
+    let cur = {}; try { cur = JSON.parse(before[STATE_KEY] || '{}') } catch { /* ignore */ }
+    next[STATE_KEY] = JSON.stringify(mergeState(cur, parsed.state))
+    for (const k of DATA_KEYS) if (k !== STATE_KEY && before[k] !== undefined) next[k] = before[k]
+  }
+  try {
+    if (!writeRaw(PREV_KEY, JSON.stringify({ at: new Date().toISOString(), data: before }))) throw new Error('không tạo được bản chụp hoàn tác')
+    writeRaw(PENDING_KEY, new Date().toISOString())
+    for (const k of DATA_KEYS) { if (k in next) { if (!writeRaw(k, next[k])) throw new Error('ghi thất bại') } else if (mode === 'replace') removeRaw(k) }
+    removeRaw(PENDING_KEY)
+    return { ok: true }
+  } catch (e) {
+    for (const k of DATA_KEYS) { if (k in before) writeRaw(k, before[k]); else removeRaw(k) }
+    removeRaw(PENDING_KEY)
+    return { ok: false, error: 'Không ghi được dữ liệu (bộ nhớ đầy?). Dữ liệu cũ đã được giữ nguyên. ' + (e?.message || '') }
+  }
+}
+
+export function restorePrevious() {
+  let p; try { p = JSON.parse(get(PREV_KEY) || 'null') } catch { p = null }
+  if (!p?.data) return { ok: false, error: 'Không có bản chụp để hoàn tác.' }
+  for (const k of DATA_KEYS) { if (k in p.data) writeRaw(k, p.data[k]); else removeRaw(k) }
+  removeRaw(PREV_KEY); removeRaw(PENDING_KEY)
+  return { ok: true }
+}
+
+export function clearAppData() { for (const k of DATA_KEYS) removeRaw(k) }

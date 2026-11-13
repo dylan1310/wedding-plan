@@ -1,0 +1,8 @@
+{
+ "app": "other",
+ "version": 1,
+ "exportedAt": "2026-01-01T00:00:00.000Z",
+ "data": {
+  "plancuoi-state-v1": "{\"schemaVersion\": 2, \"name\": \"An\", \"weddingDate\": \"2027-01-01\", \"budget\": 100000000, \"guests\": [{\"n\": \"Bình\"}, {\"n\": \"Chi\"}], \"done\": {\"a\": true}, \"spent\": {}, \"picks\": {}, \"favs\": [], \"extraTasks\": [], \"compare\": [], \"chat\": [], \"quotes\": [{\"id\": 1}], \"comms\": [], \"votes\": [], \"diary\": [], \"posts\": [], \"memory\": [{\"key\": \"k\", \"label\": \"x\"}], \"partnerName\": \"Bo\"}"
+ }
+}

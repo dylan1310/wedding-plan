@@ -1,0 +1,115 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Printer, Copy } from 'lucide-react'
+import { useStore } from '../store.jsx'
+import { BUDGET_ITEMS, VENDORS, fmt } from '../data.js'
+
+const dateStr = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : '[ngày cưới]')
+const who = (s) => s.name || 'Cô dâu & chú rể'
+
+const T = (rows) => ({ type: 'timeline', rows })
+const L = (items) => ({ type: 'list', items })
+const P = (text) => ({ type: 'p', text })
+
+export const DOCS = [
+  ['budget', 'Báo cáo phân tích ngân sách', '📊', (s) => {
+    const spent = Object.values(s.spent).reduce((a, b) => a + (+b || 0), 0)
+    const rows = BUDGET_ITEMS.map(([n, pct]) => {
+      const plan = (s.budget * pct) / 100, real = +s.spent[n] || 0
+      return [n, s.budget ? fmt(plan) : pct + '%', fmt(real), plan ? Math.round((real / plan) * 100) + '%' : '-', plan && real > plan ? 'Vượt' : real ? 'Trong mức' : 'Chưa chi']
+    })
+    const over = rows.filter((r) => r[4] === 'Vượt').map((r) => r[0])
+    return [
+      P(`Tổng ngân sách: ${fmt(s.budget)} · Đã chi: ${fmt(spent)} · Còn lại: ${fmt(Math.max(0, s.budget - spent))}`),
+      { type: 'table', head: ['Hạng mục', 'Gợi ý', 'Thực chi', '% gợi ý', 'Tình trạng'], rows },
+      P(over.length ? `Hạng mục vượt gợi ý: ${over.join(', ')}. Cân nhắc giảm ở hạng mục khác hoặc tăng ngân sách.` : 'Chưa có hạng mục nào vượt mức gợi ý.'),
+      P(s.budget ? '' : 'Anh chị chưa đặt tổng ngân sách. Vào Ngân sách để nhập, báo cáo sẽ tính lại.'),
+    ]
+  }],
+  ['photo-day', 'Lịch trình ngày chụp ảnh', '📸', () => [T([['05:30', 'Thức dậy, ăn nhẹ'], ['06:00', 'Trang điểm, làm tóc cô dâu'], ['08:00', 'Thay váy thứ nhất, chụp ngoại cảnh buổi sáng'], ['10:30', 'Nghỉ, ăn trưa nhẹ, dặm lại trang điểm'], ['12:00', 'Thay trang phục thứ hai, chụp trong nhà'], ['15:00', 'Chụp cảnh hoàng hôn'], ['17:30', 'Kết thúc, kiểm tra ảnh đã chụp']]), L(['Mang đủ giày, phụ kiện, nước uống', 'Báo studio sớm về concept và danh sách ảnh cần có', 'Dự phòng 30 phút cho thời tiết xấu'])]],
+  ['wedding-day', 'Lịch trình ngày cưới', '💍', (s) => [P(`Ngày cưới: ${dateStr(s.weddingDate)}`), T([['05:00', 'Cô dâu trang điểm, làm tóc'], ['07:00', 'Chuẩn bị mâm quả, kiểm tra lễ vật'], ['08:30', 'Nhà trai tập trung xuất phát'], ['09:30', 'Lễ đón dâu, rước dâu'], ['10:30', 'Lễ gia tiên tại nhà gái'], ['11:30', 'Về nhà trai, lễ gia tiên'], ['16:30', 'Đón khách tại nhà hàng, tiệc bắt đầu'], ['18:00', 'Cắt bánh, rót rượu, chào bàn'], ['20:30', 'Tiệc kết thúc, tiễn khách, thanh toán']])]],
+  ['guest-schedule', 'Lịch trình cho khách mời', '👥', (s) => [P(`Lịch dành cho khách mời của ${who(s)}`), T([['16:30', 'Đón khách, nhận quà mừng, ký sổ lưu bút'], ['17:30', 'Khách vào bàn theo sơ đồ'], ['18:00', 'Nghi thức khai tiệc'], ['18:30', 'Phục vụ món chính'], ['19:30', 'Chương trình văn nghệ, chụp ảnh cùng cô dâu chú rể'], ['20:30', 'Kết thúc, nhận quà cảm ơn']]), P('Địa điểm: [tên nhà hàng, địa chỉ]. Gửi xe: [hướng dẫn]. Liên hệ hỗ trợ: [số điện thoại].')]],
+  ['bridesmaid', 'Cẩm nang cho phù dâu, phù rể', '🌹', () => [L(['Đến sớm trước cô dâu chú rể 1 giờ', 'Giữ hoa cưới, giày, phụ kiện và điện thoại của cô dâu', 'Hỗ trợ chỉnh váy, chỉnh vest khi chụp ảnh', 'Điều phối nhóm bê tráp, xếp hàng đúng thứ tự', 'Mang sẵn khăn giấy, kim chỉ, nước uống', 'Quan sát khách già và trẻ nhỏ, giúp vào đúng bàn', 'Không uống quá nhiều trước nghi lễ'])]],
+  ['cash-desk', 'Lưu ý cho bàn nhận tiền mừng', '🧧', () => [L(['Cử 2 người đáng tin cậy, một người ghi sổ, một người giữ tiền', 'Ghi tên khách, số tiền, bên nhà trai hay nhà gái ngay khi nhận', 'Dùng hộp có khóa, không để hộp rời bàn', 'Cuối tiệc đếm lại cùng 2 người và ký xác nhận', 'Giao tiền cho người được chỉ định, không giữ qua đêm ở nhà hàng', 'Chuẩn bị bút dự phòng và sổ lưu bút'])]],
+  ['mc', 'Kịch bản cho MC dẫn tiệc', '🎤', (s) => [P(`Cô dâu chú rể: ${who(s)} · ${dateStr(s.weddingDate)}`), T([['Mở đầu', 'Chào quan khách, giới thiệu hai họ'], ['Nghi thức', 'Mời cô dâu chú rể vào, tuyên bố khai tiệc'], ['Phát biểu', 'Đại diện hai gia đình phát biểu'], ['Cắt bánh', 'Cắt bánh, rót champagne, chúc rượu'], ['Chào bàn', 'Cô dâu chú rể đi chào bàn, MC giữ nhịp'], ['Văn nghệ', 'Tiết mục ca nhạc, trò chơi nhẹ'], ['Kết thúc', 'Cảm ơn quan khách, mời chụp ảnh lưu niệm']]), L(['Hỏi trước hai bên cách xưng hô và những điều kiêng kỵ', 'Chuẩn bị sẵn lời giới thiệu ngắn về hai người'])]],
+  ['parents', 'Cẩm nang cho bố mẹ hai bên', '👨‍👩‍👧', () => [L(['Thống nhất danh sách khách và số bàn từ sớm', 'Chuẩn bị lễ vật theo phong tục từng vùng', 'Cử người thân trong họ đón khách và hướng dẫn gửi xe', 'Trang phục: áo dài hoặc vest, thống nhất màu với cô dâu chú rể', 'Giữ liên lạc với MC và quản lý nhà hàng', 'Lưu ý sức khỏe: nghỉ ngơi đủ trước ngày cưới'])]],
+  ['message', 'Tin nhắn hướng dẫn khách mời', '💬', (s) => [P(`Kính mời anh/chị [tên khách] đến dự lễ cưới của ${who(s)} vào ${dateStr(s.weddingDate)}, tại [tên nhà hàng, địa chỉ]. Tiệc bắt đầu lúc 17:30, đón khách từ 16:30. Xin vui lòng phản hồi trước [ngày] để chúng tôi sắp xếp chỗ ngồi. Sự hiện diện của anh/chị là niềm vui của gia đình chúng tôi. Trân trọng cảm ơn!`)]],
+  ['quote', 'Yêu cầu báo giá (soạn bằng AI)', '🤖', (s) => {
+    const g = s.guests.length
+    const tables = Math.max(1, Math.ceil((g || 100) / 10))
+    return [P(`Kính gửi quý nhà cung cấp, chúng tôi là ${who(s)}, dự kiến tổ chức đám cưới vào ${dateStr(s.weddingDate)} tại ${s.region}.`),
+      L([`Nhà hàng: khoảng ${tables} bàn (${g || '~100'} khách), ngân sách ${s.budget ? fmt((s.budget * 0.5) / tables) + '/bàn' : 'cần tư vấn'}`, `Studio ảnh cưới: ngân sách khoảng ${s.budget ? fmt(s.budget * 0.08) : 'cần tư vấn'}`, `Váy cưới, vest: ngân sách khoảng ${s.budget ? fmt(s.budget * 0.08) : 'cần tư vấn'}`, `Trang điểm: ngân sách khoảng ${s.budget ? fmt(s.budget * 0.03) : 'cần tư vấn'}`]),
+      P('Xin vui lòng gửi báo giá chi tiết, các gói ưu đãi và lịch trống. Cảm ơn!')]
+  }],
+]
+
+function Block({ b }) {
+  if (b.type === 'p') return b.text ? <p style={{ margin: '8px 0' }}>{b.text}</p> : null
+  if (b.type === 'list') return <ul style={{ margin: '8px 0 8px 20px' }}>{b.items.map((i) => <li key={i} style={{ margin: '4px 0' }}>{i}</li>)}</ul>
+  if (b.type === 'timeline') return <table className="tbl"><tbody>{b.rows.map(([t, d]) => <tr key={t + d}><td style={{ width: 90 }}><b>{t}</b></td><td>{d}</td></tr>)}</tbody></table>
+  return <table className="tbl"><thead><tr>{b.head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{b.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody></table>
+}
+
+export function Documents() {
+  const { s } = useStore()
+  const [id, setId] = useState('')
+  const doc = DOCS.find((d) => d[0] === id)
+  const blocks = doc ? doc[3](s) : []
+  const copy = () => {
+    const txt = blocks.map((b) => (b.type === 'p' ? b.text : b.type === 'list' ? b.items.map((i) => '- ' + i).join('\n') : (b.rows || []).map((r) => r.join(' | ')).join('\n'))).join('\n\n')
+    navigator.clipboard?.writeText(doc[1] + '\n\n' + txt)
+  }
+  return (
+    <div className="page">
+      <div className="noprint">
+        <h1 style={{ fontSize: 28 }}>Tài liệu chuẩn bị cưới</h1>
+        <p style={{ color: 'var(--mut)', marginBottom: 12 }}>Soạn sẵn theo thông tin anh chị đã nhập. Bấm in để lưu thành PDF.</p>
+        <div className="grid2">
+          {DOCS.map(([k, t, e]) => (
+            <button key={k} className="card" style={{ textAlign: 'left', cursor: 'pointer', outline: id === k ? '2px solid var(--red)' : 0 }} onClick={() => setId(k)}>
+              <span style={{ fontSize: 28 }}>{e}</span><h3>{t}</h3>
+            </button>
+          ))}
+        </div>
+      </div>
+      {doc && (
+        <div className="card docpaper">
+          <div className="noprint" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+            <button className="btn sm" onClick={copy}><Copy size={14} /> Sao chép</button>
+            <button className="btn sm" onClick={() => window.print()}><Printer size={14} /> In / Lưu PDF</button>
+          </div>
+          <h2>{doc[1]}</h2>
+          <p style={{ color: 'var(--mut)' }}>{who(s)} · Plan Cưới</p>
+          {blocks.map((b, i) => <Block key={i} b={b} />)}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function VendorDetail() {
+  const { s, set } = useStore()
+  const nav = useNavigate()
+  const id = +location.pathname.split('/').pop()
+  const v = VENDORS.find((x) => x.id === id)
+  if (!v) return <div className="page"><div className="card"><h3>Không tìm thấy nhà cung cấp</h3><Link to="/explore" className="btn sm">Về Khám phá</Link></div></div>
+  const fav = s.favs.includes(v.id)
+  const sent = (s.quotes || []).some((q) => q.id === v.id)
+  const toggle = (k) => set({ [k]: s[k].includes(v.id) ? s[k].filter((x) => x !== v.id) : [...s[k], v.id] })
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
+        <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
+        <p>{v.area} · {v.rating}★ ({v.reviews} đánh giá)</p>
+        <p style={{ margin: '8px 0' }}><b>Giá:</b> {v.price || 'Liên hệ'}</p>
+        <div className="chips">
+          <button className="btn sm" onClick={() => toggle('favs')}>{fav ? '♥ Đã yêu thích' : '♡ Yêu thích'}</button>
+          <button className="btn sm" onClick={() => toggle('compare')}>{s.compare.includes(v.id) ? 'Bỏ so sánh' : 'So sánh'}</button>
+          <button className="btn sm" onClick={() => set({ picks: { ...s.picks, [v.type]: v.id } })}>{s.picks[v.type] === v.id ? '✓ Đã chọn' : 'Chọn'}</button>
+          <button className="btn sm" disabled={sent} onClick={() => { set({ quotes: [...(s.quotes || []), { id: v.id, name: v.name, date: new Date().toLocaleDateString('vi-VN'), status: 'Đang báo giá' }] }); nav('/quote') }}>{sent ? 'Đã gửi báo giá' : 'Yêu cầu báo giá'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
