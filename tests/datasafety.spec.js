@@ -1,0 +1,101 @@
+// Priority 0 data-safety regressions (web UI). Native-only paths are covered by tests/unit/datasafety.unit.mjs
+// and the XCUITest suite.
+import { test, expect } from '@playwright/test'
+
+const KEY = 'plancuoi-state-v1'
+const A = { schemaVersion: 2, name: 'Plan A', guests: [{ n: 'Khách A', side: 'Nhà trai', ok: true }] }
+const B = { schemaVersion: 2, name: 'Plan B', guests: [{ n: 'Khách B', side: 'Nhà gái', ok: false }] }
+const backupText = (data, extra = {}, over = {}) => JSON.stringify({ app: 'plan-cuoi', version: 1, exportedAt: new Date().toISOString(), data: { [KEY]: JSON.stringify(data), ...extra }, ...over })
+const upload = (page, text) => page.getByTestId('import-file').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(text) })
+const readState = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), KEY)
+const planKeys = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'pc-ai' && k !== 'evt').sort())
+const UNDO = 'Hoàn tác lần nhập gần nhất'
+
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('evt', '1')) })
+
+async function importReplace(page) {
+  await page.goto('/me')
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(A)])
+  await page.reload()
+  await upload(page, backupText(B))
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Thay thế dữ liệu hiện tại' }).click()
+  await expect.poll(async () => (await readState(page)).name, { timeout: 8000 }).toBe('Plan B')
+  await page.waitForLoadState('load')
+  await expect(page.getByRole('button', { name: UNDO })).toBeVisible()
+}
+
+test.describe('D1 permanent delete cannot be undone', () => {
+  test('import -> undo still works (control)', async ({ page }) => {
+    await importReplace(page)
+    page.once('dialog', (d) => d.accept())
+    await page.getByRole('button', { name: UNDO }).click()
+    await expect.poll(async () => (await readState(page)).name, { timeout: 8000 }).toBe('Plan A')
+  })
+
+  for (const [label, run] of [
+    ['Backup "Xóa dữ liệu"', async (page) => { page.once('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Xóa dữ liệu' }).click() }],
+    ['"Xoá vĩnh viễn"', async (page) => { await page.goto('/account-deletion'); page.once('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Xoá vĩnh viễn' }).click() }],
+  ]) {
+    test(`${label}: no undo afterwards, also after restart`, async ({ page }) => {
+      await importReplace(page)
+      await page.evaluate(() => { localStorage.setItem('pc-migrate-prev', '{"name":"old"}'); localStorage.setItem('pc-corrupt-last', 'x') })
+      await run(page)
+      await page.waitForURL(/\/$/)
+      // only the new empty state written by the app on start may exist
+      expect((await planKeys(page)).filter((k) => k !== KEY)).toEqual([])
+      expect((await readState(page)).name || '').toBe('')
+      for (let i = 0; i < 2; i++) { // restart twice
+        await page.goto('/me')
+        await expect(page.getByRole('heading', { name: 'Sao lưu dữ liệu' })).toBeVisible()
+        await expect(page.getByRole('button', { name: UNDO })).toHaveCount(0)
+        expect(await page.evaluate(() => localStorage.getItem('pc-backup-prev'))).toBeNull()
+        expect((await readState(page)).name || '').toBe('')
+      }
+    })
+  }
+})
+
+test.describe('D5 corrupt backups and stored values never blank the app', () => {
+  for (const [name, text] of [
+    ['malformed JSON', '{"app": "plan-cuoi", '],
+    ['missing fields', JSON.stringify({ app: 'plan-cuoi', version: 1 })],
+    ['invalid types', backupText({ schemaVersion: 2, guests: 'nope' })],
+    ['bad pc-notif', backupText(B, { 'pc-notif': 'not json' })],
+    ['bad pc-blocked', backupText(B, { 'pc-blocked': '{"x":1}' })],
+    ['unsupported version', backupText(B, {}, { version: 99 })],
+  ]) {
+    test(`import ${name}: rejected with message, data preserved`, async ({ page }) => {
+      await page.goto('/me')
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(A)])
+      await page.reload()
+      await upload(page, text)
+      await expect(page.getByTestId('backup-msg')).toBeVisible()
+      await expect(page.getByTestId('backup-msg')).toHaveAttribute('role', 'alert')
+      await expect(page.getByTestId('import-preview')).toHaveCount(0)
+      expect((await readState(page)).name).toBe('Plan A')
+      await page.goto('/notifications'); await expect(page.getByRole('heading', { name: 'Cài đặt thông báo' })).toBeVisible()
+      await page.goto('/settings/blocked'); await expect(page.getByRole('heading', { name: 'Danh sách chặn' })).toBeVisible()
+    })
+  }
+
+  test('corrupt stored pc-notif / pc-blocked render defaults instead of crashing', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(() => { localStorage.setItem('pc-notif', 'not json'); localStorage.setItem('pc-blocked', '{"x":1}') })
+    await page.goto('/notifications')
+    await expect(page.getByRole('heading', { name: 'Cài đặt thông báo' })).toBeVisible()
+    await expect(page.getByRole('checkbox')).toHaveCount(4)
+    await page.goto('/settings/blocked')
+    await expect(page.getByText('Chưa chặn ai')).toBeVisible()
+    await expect(page.getByTestId('page-error')).toHaveCount(0)
+  })
+})
+
+test.describe('D2 export message reflects the real outcome (web)', () => {
+  test('web export says the file was created, not more', async ({ page }) => {
+    await page.goto('/me')
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Xuất dữ liệu (JSON)' }).click()])
+    expect(dl.suggestedFilename()).toMatch(/^plan-cuoi-backup-.*\.json$/)
+    await expect(page.getByTestId('backup-msg')).toHaveText('Đã tạo tệp sao lưu, trình duyệt đang tải xuống.')
+  })
+})

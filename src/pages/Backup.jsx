@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
-import { applyBackup, clearAppData, downloadBackup, hasPrevious, importInterrupted, lastExport, mergeState, parseBackup, restorePrevious, summarize } from '../backup.js'
+import { applyBackup, wipeAllData, downloadBackup, hasPrevious, importInterrupted, lastExport, mergeState, parseBackup, summarize, undoImport } from '../backup.js'
 import { useStore } from '../store.jsx'
+import { flushStorage } from '../storage.js'
 
 export default function BackupCard() {
   const { s } = useStore()
   const fileRef = useRef()
   const [parsed, setParsed] = useState(null)
   const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
   const last = lastExport()
   const hasData = s.guests.length + Object.keys(s.done).length + s.favs.length > 0 || !!s.weddingDate || !!s.budget
   const stale = hasData && (!last || Date.now() - Date.parse(last) > 14 * 864e5)
@@ -22,20 +24,32 @@ export default function BackupCard() {
     if (r.error) return bad(r.error)
     setParsed(r)
   }
-  const apply = (mode) => {
+  const apply = async (mode) => {
     if (mode === 'replace' && hasData && !window.confirm('Thay thế toàn bộ dữ liệu hiện tại bằng bản sao lưu? Có thể hoàn tác bằng nút "Hoàn tác lần nhập gần nhất".')) return
     const r = applyBackup(parsed, mode)
     if (!r.ok) return bad(r.error)
+    if (!(await flushStorage())) return bad('Bộ nhớ thiết bị báo lỗi khi ghi dữ liệu nhập. Bấm "Hoàn tác lần nhập gần nhất" rồi thử lại.')
     ok('Đã nhập dữ liệu. Đang tải lại…'); setTimeout(() => location.reload(), 600)
   }
-  const undo = () => {
+  const undo = async () => {
     if (!window.confirm('Hoàn tác lần nhập gần nhất?')) return
-    const r = restorePrevious(); if (!r.ok) return bad(r.error)
+    const r = await undoImport(); if (!r.ok) return bad(r.error)
     ok('Đã hoàn tác. Đang tải lại…'); setTimeout(() => location.reload(), 600)
   }
-  const wipe = () => {
-    if (!window.confirm('Xóa toàn bộ dữ liệu kế hoạch cưới trên thiết bị này? Khóa AI được giữ lại. Nên xuất bản sao lưu trước.')) return
-    clearAppData(); location.href = '/'
+  const wipe = async () => {
+    if (!window.confirm('Xóa vĩnh viễn toàn bộ dữ liệu kế hoạch cưới trên thiết bị này? Không thể hoàn tác (bản chụp hoàn tác cũng bị xoá). Khóa AI được giữ lại. Nên xuất bản sao lưu trước.')) return
+    setBusy(true)
+    const r = await wipeAllData()
+    if (!r.ok) { setBusy(false); return bad('Chưa xoá được hết dữ liệu (bộ nhớ thiết bị báo lỗi). Hãy thử lại.') }
+    location.href = '/'
+  }
+  const exportNow = async () => {
+    setBusy(true); setMsg({ ok: true, t: 'Đang tạo tệp sao lưu…' })
+    const r = await downloadBackup()
+    setBusy(false)
+    if (r.ok) return ok(r.web ? 'Đã tạo tệp sao lưu, trình duyệt đang tải xuống.' : 'Đã lưu hoặc gửi tệp sao lưu.')
+    if (r.canceled) return bad('Đã huỷ. Chưa có bản sao lưu nào được lưu.')
+    bad('Không xuất được tệp sao lưu: ' + r.error)
   }
   return (
     <div className="card" id="backup">
@@ -44,11 +58,11 @@ export default function BackupCard() {
       <p data-testid="last-export" style={{ marginBottom: 8 }}>Lần xuất gần nhất: <b>{last ? new Date(last).toLocaleString('vi-VN') : 'chưa từng'}</b></p>
       {stale && <p role="status" style={{ color: 'var(--red)', marginBottom: 8 }}>Anh chị chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
       <div className="chips">
-        <button className="btn sm" onClick={() => { downloadBackup(); ok('Đã xuất tệp sao lưu.') }}>Xuất dữ liệu (JSON)</button>
+        <button className="btn sm" disabled={busy} onClick={exportNow}>Xuất dữ liệu (JSON)</button>
         <button className="btn sm" style={{ background: '#52525b' }} onClick={() => fileRef.current.click()}>Nhập từ tệp…</button>
         {importInterrupted() && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c' }}>Lần nhập gần nhất bị gián đoạn, dữ liệu có thể chưa đầy đủ. Bấm "Hoàn tác lần nhập gần nhất" để quay lại dữ liệu trước đó.</p>}
         {hasPrevious() && <button className="btn sm" style={{ background: '#52525b' }} onClick={undo}>Hoàn tác lần nhập gần nhất</button>}
-        <button className="btn sm" style={{ background: '#52525b' }} onClick={wipe}>Xóa dữ liệu</button>
+        <button className="btn sm" style={{ background: '#52525b' }} disabled={busy} onClick={wipe}>Xóa dữ liệu</button>
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" aria-label="Chọn tệp sao lưu" data-testid="import-file" onChange={onFile} style={{ display: 'none' }} />
       {msg && <p role={msg.ok ? 'status' : 'alert'} data-testid="backup-msg" style={{ marginTop: 8, color: msg.ok ? 'inherit' : 'var(--red)' }}>{msg.t}</p>}

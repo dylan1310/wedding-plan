@@ -49,7 +49,7 @@ Many routes pretend that services exist: login, Gmail, business contact, push no
 
 | Suite | Command | Result |
 |---|---|---|
-| Lint | `npx oxlint src` | 0 errors, 3 warnings (impure `Date` at render: Calc.jsx:101, Pages2.jsx:48; mixed exports: Pages3.jsx:383) |
+| Lint | `npx oxlint src` | 0 errors, **13 warnings** (corrected in Priority 0: the first audit read only the last 3 lines of output and reported 3. Re-checked on a `git archive HEAD` copy of baseline `231480a`: 13 warnings, 0 errors. Examples: impure `Date` at render in Calc.jsx and Pages2.jsx, mixed exports in Pages3.jsx) |
 | Unit | `npm run test:unit` | **12/12 pass** |
 | Web build | `npx vite build` | OK |
 | Playwright (desktop + mobile, smoke + journeys) | `npx playwright test` | **265/265 pass** (2.6 min) |

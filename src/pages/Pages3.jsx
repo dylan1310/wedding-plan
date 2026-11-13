@@ -1,10 +1,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom'
 import { useStore } from '../store.jsx'
-import { readRaw, writeRaw } from '../storage.js'
-import { clearAppData } from '../backup.js'
+import { readJSONAs, readRaw, writeRaw, flushStorage } from '../storage.js'
+import { wipeAllData } from '../backup.js'
 import { clearAi } from '../ai.js'
-import { flushStorage } from '../storage.js'
 import { VENDORS, TIPS, DEALS, daysTo } from '../data.js'
 
 const Back = ({ title }) => {
@@ -65,7 +64,7 @@ export function Business() {
 }
 
 export function Notifications() {
-  const [on, setOn] = useState(() => JSON.parse(ls('pc-notif', '{"event":true,"deal":true,"remind":true,"comm":false}')))
+  const [on, setOn] = useState(() => readJSONAs('pc-notif', 'object', { event: true, deal: true, remind: true, comm: false }))
   const L = { event: 'Sự kiện và điểm thưởng', deal: 'Ưu đãi từ nhà cung cấp', remind: 'Nhắc việc cần làm', comm: 'Bình luận trong cộng đồng' }
   const tog = (k) => { const n = { ...on, [k]: !on[k] }; setOn(n); lset('pc-notif', JSON.stringify(n)) }
   return (
@@ -78,7 +77,7 @@ export function Notifications() {
 export const Inbox = () => <div className="page"><Back title="Thông báo" /><Empty title="Chưa có thông báo" text="Thông báo mới sẽ hiện ở đây." /></div>
 
 export function Blocked() {
-  const [b, setB] = useState(() => JSON.parse(ls('pc-blocked', '[]')))
+  const [b, setB] = useState(() => readJSONAs('pc-blocked', 'array', []).filter((x) => typeof x === 'string'))
   return (
     <div className="page"><Back title="Danh sách chặn" />
       {b.length === 0 ? <Empty title="Chưa chặn ai" text="Người dùng bị chặn sẽ hiện ở đây." /> :
@@ -141,10 +140,21 @@ export function Legal({ k }) {
 }
 
 export function AccountDeletion() {
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const del = async () => {
+    if (!window.confirm('Xoá vĩnh viễn toàn bộ dữ liệu và khoá AI trên thiết bị này? Không thể hoàn tác.')) return
+    setBusy(true); setErr('')
+    const r = await wipeAllData(); clearAi()
+    const keysOk = await flushStorage()
+    if (!r.ok || !keysOk) { setBusy(false); return setErr('Chưa xoá được hết dữ liệu (bộ nhớ thiết bị báo lỗi). Hãy thử lại.') }
+    location.href = '/'
+  }
   return (
     <div className="page"><Back title="Xoá tài khoản" />
-      <Card title="Xoá tài khoản và dữ liệu"><p style={{ marginBottom: 12 }}>Toàn bộ dữ liệu trên thiết bị này, kể cả khoá AI đã lưu, sẽ bị xoá và không thể khôi phục.</p>
-        <button className="btn sm" style={{ background: '#b91c1c' }} onClick={async () => { if (window.confirm('Xoá vĩnh viễn toàn bộ dữ liệu và khoá AI trên thiết bị này? Không thể hoàn tác.')) { clearAppData(); clearAi(); await flushStorage(); location.href = '/' } }}>Xoá vĩnh viễn</button></Card>
+      <Card title="Xoá tài khoản và dữ liệu"><p style={{ marginBottom: 12 }}>Toàn bộ dữ liệu trên thiết bị này, kể cả khoá AI đã lưu và bản chụp để hoàn tác, sẽ bị xoá và không thể khôi phục.</p>
+        <button className="btn sm" style={{ background: '#b91c1c' }} disabled={busy} onClick={del}>Xoá vĩnh viễn</button>
+        {err && <p role="alert" data-testid="delete-error" style={{ marginTop: 8, color: '#b91c1c' }}>{err}</p>}</Card>
     </div>
   )
 }

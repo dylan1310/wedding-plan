@@ -3,6 +3,7 @@ import { NavLink, Route, Routes, useNavigate, useLocation, Link } from 'react-ro
 import { Navigate } from 'react-router-dom'
 import { Home as HomeI, ClipboardList, Compass, Sparkles, User, Search, HelpCircle, Bell, Heart, ChevronDown } from 'lucide-react'
 import { useStore } from './store.jsx'
+import { ErrorBoundary } from './Recovery.jsx'
 import { readSession, writeSession } from './storage.js'
 import { DEALS } from './data.js'
 import Home from './pages/Home.jsx'
@@ -30,10 +31,10 @@ function DataNotice() {
   const { saveFailed, notice, dismissNotice } = useStore()
   if (!saveFailed && !notice) return null
   const msg = saveFailed
-    ? 'Không lưu được dữ liệu vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy xuất bản sao lưu ở trang Của tôi để không mất dữ liệu.'
+    ? 'Không lưu được dữ liệu trên thiết bị này (bộ nhớ đầy hoặc bị chặn). Thay đổi gần đây có thể chưa được lưu. Hãy xuất bản sao lưu ở trang Của tôi để không mất dữ liệu.'
     : notice.note
   return (
-    <div className="card" role="status" style={{ margin: '8px 16px', borderColor: 'var(--pink, #e8b4c0)' }}>
+    <div className="card" role={saveFailed ? 'alert' : 'status'} data-testid="data-notice" style={{ margin: '8px 16px', borderColor: 'var(--pink, #e8b4c0)' }}>
       <p>{msg}</p>
       {!saveFailed && <button className="btn sm" onClick={dismissNotice}>Đã hiểu</button>}
     </div>
@@ -72,6 +73,7 @@ export default function App() {
         <nav className="tabs" aria-label="Mục chính">{TABS.map(([to, l]) => <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'on' : '')}>{l}</NavLink>)}</nav>
         <DataNotice />
         <main>
+        <ErrorBoundary resetKey={loc.pathname}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/prep" element={<Prep />} />
@@ -173,6 +175,7 @@ export default function App() {
           {Object.keys(LANDINGS).map((k) => <Route key={k} path={'/' + k} element={<Landing k={k} />} />)}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </ErrorBoundary>
         </main>
       </div>
       {modal && (

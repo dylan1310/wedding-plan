@@ -11,64 +11,111 @@ export const CORRUPT_KEY = 'pc-corrupt-last' // bản gốc nếu dữ liệu b�
 // --- Backend lưu trữ thô (platform seam) ---
 // Web: localStorage. iOS (Capacitor): bộ nhớ native (UserDefaults qua @capacitor/preferences) vì dữ liệu WKWebView
 // có thể bị iOS dọn. API đồng bộ giữ nguyên nhờ bản sao trong RAM (`cache`), nạp một lần ở initStorage() trước khi render.
+// Đánh dấu đã chép dữ liệu cũ từ localStorage của WebView sang kho native (chỉ một lần trong đời cài đặt).
+// Không bao giờ bị xoá khi xoá dữ liệu, nên dữ liệu đã xoá không thể "sống lại" từ bản sao cũ trong WebView.
+export const NATIVE_IMPORTED_KEY = 'pc-native-imported'
+
 let cache = null // Map khi chạy native; null khi chạy trên web
 let prefs = null
-let nativeWriteFailed = false
+let failed = false // native nhưng không mở được kho: KHÔNG lùi về kho tạm, mọi lần ghi bị từ chối
 let secure = null // Keychain (iOS) qua capacitor-secure-storage-plugin; null trên web
 const secrets = new Map() // bản sao trong RAM của các bí mật (khoá API)
-export const nativeWriteFailedFlag = () => nativeWriteFailed
 
-export async function initStorage() {
-  let native = false
-  try { const { Capacitor } = await import('@capacitor/core'); native = Capacitor.isNativePlatform() } catch { native = false }
+// Lỗi ghi native xảy ra bất đồng bộ: theo dõi theo từng khoá (lần ghi mới nhất), báo cho UI qua listener.
+const failedKeys = new Set()
+const latestWrite = new Map()
+const listeners = new Set()
+let seq = 0
+export const nativeWriteFailedFlag = () => failedKeys.size > 0
+export const onWriteStatus = (cb) => { listeners.add(cb); return () => listeners.delete(cb) }
+const notify = () => { const f = failedKeys.size > 0; for (const cb of listeners) { try { cb(f) } catch { /* ignore */ } } }
+// 'ok' | 'failed' (native không khởi tạo được)
+export const storageStatus = () => (failed ? 'failed' : 'ok')
+
+const withTimeout = (p, ms) => (ms > 0 ? Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]) : p)
+
+// opts chỉ dùng cho kiểm thử: { native, prefs, secure, timeoutMs }
+export async function initStorage(opts = {}) {
+  cache = null; prefs = null; secure = null; failed = false
+  secrets.clear(); failedKeys.clear(); latestWrite.clear(); pending.clear()
+  let native = opts.native
+  if (native === undefined) { try { const { Capacitor } = await import('@capacitor/core'); native = Capacitor.isNativePlatform() } catch { native = false } }
   if (!native) return { native: false }
   try {
-    prefs = (await import('@capacitor/preferences')).Preferences
-    const { keys } = await prefs.keys()
-    const m = new Map()
-    for (const k of keys) { const { value } = await prefs.get({ key: k }); if (value !== null) m.set(k, value) }
-    // Lần chạy đầu: chép (không xoá) dữ liệu cũ từ localStorage của WebView sang kho native.
-    if (m.size === 0) {
-      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('pc') || k === STATE_KEY)) { const v = localStorage.getItem(k); if (v !== null) { m.set(k, v); await prefs.set({ key: k, value: v }) } } } } catch { /* ignore */ }
-    }
-    cache = m
-    try { // Keychain cho bí mật. Lỗi ở đây không được làm hỏng dữ liệu thường.
-      secure = (await import('capacitor-secure-storage-plugin')).SecureStoragePlugin
-      const { value } = await secure.keys()
-      for (const k of value) { try { secrets.set(k, (await secure.get({ key: k })).value) } catch { /* bỏ qua khoá hỏng */ } }
-    } catch { secure = null } // vd. bản build không ký (không có quyền Keychain): lùi về kho thường
-    return { native: true, keys: m.size, keychain: !!secure }
+    await withTimeout((async () => {
+      const p = opts.prefs || (await import('@capacitor/preferences')).Preferences
+      const { keys } = await p.keys()
+      const m = new Map()
+      for (const k of keys) { const { value } = await p.get({ key: k }); if (value !== null) m.set(k, value) }
+      if (!m.has(NATIVE_IMPORTED_KEY)) {
+        // Lần chạy đầu (kho native trống): chép (không xoá) dữ liệu cũ từ localStorage của WebView sang kho native.
+        if (m.size === 0) {
+          const old = []
+          try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('pc') || k === STATE_KEY)) { const v = localStorage.getItem(k); if (v !== null) old.push([k, v]) } } } catch { /* WebView không cho đọc: coi như không có dữ liệu cũ */ }
+          for (const [k, v] of old) { await p.set({ key: k, value: v }); m.set(k, v) } // lỗi ghi -> khởi tạo thất bại, thử lại lần sau
+        }
+        const at = new Date().toISOString(); await p.set({ key: NATIVE_IMPORTED_KEY, value: at }); m.set(NATIVE_IMPORTED_KEY, at)
+      }
+      prefs = p; cache = m
+    })(), opts.timeoutMs ?? 10000)
   } catch {
-    cache = null // không khởi tạo được kho native: lùi về localStorage, UI báo lỗi lưu qua saveFailed nếu ghi hỏng
-    return { native: false, error: true }
+    // Không mở được kho native: KHÔNG ghi vào localStorage của WebView (kho tạm có thể bị iOS dọn và
+    // sẽ bị bỏ qua ở lần mở sau). Ứng dụng hiển thị màn hình lỗi và cho thử lại; dữ liệu cũ không bị đụng tới.
+    cache = null; prefs = null; failed = true
+    return { native: true, error: true }
   }
+  try { // Keychain cho bí mật. Lỗi ở đây không được làm hỏng dữ liệu thường.
+    const s = opts.secure || (await import('capacitor-secure-storage-plugin')).SecureStoragePlugin
+    const { value } = await withTimeout(s.keys(), opts.timeoutMs ?? 10000)
+    for (const k of value) { try { secrets.set(k, (await s.get({ key: k })).value) } catch { /* bỏ qua khoá hỏng */ } }
+    secure = s
+  } catch { secure = null; secrets.clear() } // vd. bản build không ký (không có quyền Keychain): lùi về kho thường
+  return { native: true, keys: cache.size, keychain: !!secure }
 }
 
 const pending = new Set()
-const persist = (p) => { const q = p.catch(() => { nativeWriteFailed = true }).finally(() => pending.delete(q)); pending.add(q); return q }
-// Chờ mọi lần ghi native đang dở (dùng trước khi tải lại trang, vd. sau khi xoá dữ liệu).
-export const flushStorage = () => Promise.all([...pending])
+// Ghi native: lần ghi mới nhất của khoá quyết định khoá đó đang lỗi hay đã lưu được.
+const track = (k, p) => {
+  const id = ++seq; latestWrite.set(k, id)
+  const q = p.then(
+    () => { if (latestWrite.get(k) === id && failedKeys.delete(k)) notify() },
+    () => { if (latestWrite.get(k) === id && !failedKeys.has(k)) { failedKeys.add(k); notify() } },
+  ).finally(() => pending.delete(q))
+  pending.add(q); return q
+}
+// Chờ mọi lần ghi native đang dở. Trả về true nếu không còn khoá nào lỗi.
+export const flushStorage = async () => { while (pending.size) await Promise.all([...pending]); return failedKeys.size === 0 }
 
-export const readRaw = (k) => { if (cache) return cache.has(k) ? cache.get(k) : null; try { return localStorage.getItem(k) } catch { return null } }
+export const readRaw = (k) => { if (failed) return null; if (cache) return cache.has(k) ? cache.get(k) : null; try { return localStorage.getItem(k) } catch { return null } }
 export const writeRaw = (k, v) => {
-  if (cache) { cache.set(k, v); persist(prefs.set({ key: k, value: v })); return !nativeWriteFailed }
+  if (failed) return false
+  if (cache) { cache.set(k, v); track(k, prefs.set({ key: k, value: v })); return failedKeys.size === 0 }
   try { localStorage.setItem(k, v); return true } catch { return false }
 }
 export const removeRaw = (k) => {
-  if (cache) { cache.delete(k); persist(prefs.remove({ key: k })); return true }
+  if (failed) return false
+  if (cache) { cache.delete(k); track(k, prefs.remove({ key: k })); return failedKeys.size === 0 }
   try { localStorage.removeItem(k); return true } catch { return false }
 }
+// Xoá một khoá khỏi localStorage của WebView (trên iOS là bản sao cũ trước khi có kho native).
+export const removeWebViewCopy = (k) => { try { localStorage.removeItem(k) } catch { /* ignore */ } }
 // Bí mật (khoá API): web -> localStorage như cũ; iOS -> Keychain (đồng bộ nhờ bản sao RAM).
 export const secretsAvailable = () => !!secure
 export const readSecret = (k) => (secure ? (secrets.has(k) ? secrets.get(k) : null) : readRaw(k))
 export const writeSecret = (k, v) => {
   if (!secure) return writeRaw(k, v)
-  secrets.set(k, v); secure.set({ key: k, value: v }).catch(() => { nativeWriteFailed = true }); return true
+  secrets.set(k, v); track('secret:' + k, secure.set({ key: k, value: v })); return failedKeys.size === 0
 }
-export const removeSecret = (k) => { if (!secure) return removeRaw(k); secrets.delete(k); persist(secure.remove({ key: k }).catch(() => {})); return true }
+export const removeSecret = (k) => { if (!secure) return removeRaw(k); secrets.delete(k); track('secret:' + k, secure.remove({ key: k })); return failedKeys.size === 0 }
 export const readJSON = (k, fallback) => { try { const v = readRaw(k); return v === null ? fallback : JSON.parse(v) } catch { return fallback } }
+// Đọc JSON và kiểm tra kiểu ('object' | 'array'); dữ liệu hỏng/sai kiểu -> fallback, không bao giờ ném lỗi.
+export const readJSONAs = (k, type, fallback) => {
+  const v = readJSON(k, undefined)
+  const okType = type === 'array' ? Array.isArray(v) : !!v && typeof v === 'object' && !Array.isArray(v)
+  return okType ? v : fallback
+}
 export const writeJSON = (k, v) => writeRaw(k, JSON.stringify(v))
-export const storageAvailable = () => { if (cache) return true; try { const t = '__pc_test'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return true } catch { return false } }
+export const storageAvailable = () => { if (failed) return false; if (cache) return true; try { const t = '__pc_test'; localStorage.setItem(t, '1'); localStorage.removeItem(t); return true } catch { return false } }
 
 // sessionStorage (cờ tạm theo phiên, vd. popup sự kiện) – cũng an toàn khi bị chặn
 export const readSession = (k) => { try { return sessionStorage.getItem(k) } catch { return null } }
@@ -111,6 +158,7 @@ export function migrateState(raw) {
 
 // Trả về { state, status, note }. status: ok | migrated | recovered | unavailable | too-new
 export function loadState() {
+  if (failed) return { state: initialState(), status: 'unavailable', note: 'Không mở được bộ nhớ trên thiết bị. Dữ liệu đã lưu không bị thay đổi.' }
   if (!storageAvailable()) return { state: initialState(), status: 'unavailable', note: 'Trình duyệt chặn lưu trữ. Dữ liệu chỉ tồn tại trong tab này.' }
   const text = readRaw(STATE_KEY)
   if (text === null) return { state: initialState(), status: 'ok' }

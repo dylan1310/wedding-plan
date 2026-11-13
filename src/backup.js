@@ -1,6 +1,6 @@
 // Sao lưu / khôi phục dữ liệu localStorage. Khóa API AI (pc-ai) KHÔNG nằm trong bản sao lưu.
 import { isNative, shareTextFile } from './platform/share.js'
-import { SCHEMA_VERSION, STATE_KEY, migrateState, readRaw, writeRaw, removeRaw } from './storage.js'
+import { CORRUPT_KEY, SCHEMA_VERSION, SNAPSHOT_KEY, STATE_KEY, flushStorage, migrateState, readRaw, removeRaw, removeWebViewCopy, writeRaw } from './storage.js'
 export { STATE_KEY }
 export const APP_ID = 'plan-cuoi'
 export const BACKUP_VERSION = 1
@@ -19,14 +19,17 @@ export function buildBackup() {
   return { app: APP_ID, version: BACKUP_VERSION, schemaVersion: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data }
 }
 
-export function downloadBackup() {
+// Trả về Promise<{ ok, canceled?, error?, web? }>. Trên iOS chỉ ok khi Share sheet báo hoàn tất
+// (vd. đã "Lưu vào Tệp"); huỷ hoặc lỗi KHÔNG được coi là đã sao lưu. `deps` chỉ dùng cho kiểm thử.
+export async function downloadBackup(deps) {
   const b = buildBackup()
   const json = JSON.stringify(b, null, 2)
   const name = `plan-cuoi-backup-${b.exportedAt.slice(0, 10)}.json`
   if (isNative()) {
     // WKWebView không tải được blob: ghi tệp tạm rồi mở Share sheet.
-    shareTextFile(name, json).then(() => writeRaw(LAST_KEY, b.exportedAt)).catch(() => {})
-    return b
+    const r = await shareTextFile(name, json, deps)
+    if (r.ok) writeRaw(LAST_KEY, b.exportedAt)
+    return r
   }
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a')
@@ -35,7 +38,7 @@ export function downloadBackup() {
   document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   writeRaw(LAST_KEY, b.exportedAt)
-  return b
+  return { ok: true, web: true } // trình duyệt tự quản lý tải xuống; ta chỉ biết tệp đã được tạo
 }
 export const lastExport = () => get(LAST_KEY)
 export const hasPrevious = () => get(PREV_KEY) !== null
@@ -51,6 +54,18 @@ export function summarize(stateObj) {
   ]
 }
 
+const parses = (v, pred) => { try { return pred(JSON.parse(v)) } catch { return false } }
+const isObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x)
+const EXTRA_CHECKS = {
+  'pc-notif': (v) => parses(v, (x) => isObj(x) && Object.values(x).every((y) => typeof y === 'boolean')),
+  'pc-blocked': (v) => parses(v, (x) => Array.isArray(x) && x.every((y) => typeof y === 'string')),
+  'pc-theme': (v) => v.length <= 40,
+  'pc-email': (v) => v.length <= 320,
+  'pc-phone': (v) => v.length <= 40,
+  'pc-ref': (v) => v.length <= 40,
+  'pc-partner': (v) => v.length <= 80,
+}
+
 // Kiểm tra nội dung tệp. Trả về { error } hoặc { backup, state, summary }
 export function parseBackup(text, size = text?.length || 0) {
   if (size > MAX_BYTES) return { error: 'Tệp quá lớn (tối đa 5 MB).' }
@@ -64,6 +79,8 @@ export function parseBackup(text, size = text?.length || 0) {
   if (!b.data || typeof b.data !== 'object' || Array.isArray(b.data)) return { error: 'Bản sao lưu thiếu phần dữ liệu.' }
   const data = {}
   for (const k of DATA_KEYS) if (k in b.data) { if (typeof b.data[k] !== 'string') return { error: `Trường "${k}" không hợp lệ.` }; data[k] = b.data[k] }
+  // Các khoá phụ cũng được kiểm tra kiểu trước khi ghi, để tệp hỏng không làm trang nào bị trắng.
+  for (const [k, check] of Object.entries(EXTRA_CHECKS)) if (k in data && !check(data[k])) return { error: `Trường "${k}" không hợp lệ.` }
   if (!data[STATE_KEY]) return { error: 'Bản sao lưu không có dữ liệu kế hoạch cưới.' }
   let state
   try { state = JSON.parse(data[STATE_KEY]) } catch { return { error: 'Dữ liệu kế hoạch bị hỏng.' } }
@@ -112,12 +129,37 @@ export function applyBackup(parsed, mode = 'replace') {
   }
 }
 
+// Ghi lại dữ liệu từ bản chụp hoàn tác. KHÔNG xoá bản chụp: chỉ xoá sau khi dữ liệu đã ghi xong (undoImport),
+// để nếu ghi lỗi thì vẫn hoàn tác lại được, kể cả sau khi khởi động lại.
 export function restorePrevious() {
   let p; try { p = JSON.parse(get(PREV_KEY) || 'null') } catch { p = null }
-  if (!p?.data) return { ok: false, error: 'Không có bản chụp để hoàn tác.' }
-  for (const k of DATA_KEYS) { if (k in p.data) writeRaw(k, p.data[k]); else removeRaw(k) }
+  if (!p?.data || typeof p.data !== 'object') return { ok: false, error: 'Không có bản chụp để hoàn tác.' }
+  let ok = true
+  for (const k of DATA_KEYS) { if (!(k in p.data ? writeRaw(k, p.data[k]) : removeRaw(k))) ok = false }
+  return ok ? { ok: true } : { ok: false, error: 'Không ghi được dữ liệu hoàn tác. Bản chụp vẫn được giữ, hãy thử lại.' }
+}
+
+// Hoàn tác lần nhập: ghi dữ liệu cũ, chờ ghi xong, rồi mới xoá bản chụp. Trả về Promise<{ ok, error? }>.
+export async function undoImport() {
+  const r = restorePrevious()
+  if (!r.ok) return r
+  if (!(await flushStorage())) return { ok: false, error: 'Bộ nhớ thiết bị báo lỗi khi hoàn tác. Bản chụp vẫn được giữ, hãy thử lại.' }
   removeRaw(PREV_KEY); removeRaw(PENDING_KEY)
+  if (!(await flushStorage())) return { ok: false, error: 'Đã khôi phục dữ liệu nhưng chưa xoá được bản chụp hoàn tác.' }
   return { ok: true }
 }
 
-export function clearAppData() { for (const k of DATA_KEYS) removeRaw(k) }
+// Mọi khoá có chứa (bản sao của) dữ liệu kế hoạch, kể cả bản chụp hoàn tác / nâng cấp / bản hỏng.
+export const WIPE_KEYS = [...DATA_KEYS, PREV_KEY, PENDING_KEY, LAST_KEY, SNAPSHOT_KEY, CORRUPT_KEY]
+
+// Xoá vĩnh viễn dữ liệu kế hoạch trên thiết bị (khoá AI không bị đụng tới; xoá khoá AI bằng clearAi()).
+// Xoá cả bản chụp hoàn tác, nên "Hoàn tác" không thể khôi phục dữ liệu đã xoá, kể cả sau khi khởi động lại.
+// Trên iOS cũng xoá bản sao cũ trong localStorage của WebView. Trả về Promise<{ ok }> sau khi đã ghi xong.
+export async function wipeAllData() {
+  let ok = true
+  for (const k of WIPE_KEYS) { if (!removeRaw(k)) ok = false; removeWebViewCopy(k) }
+  if (!(await flushStorage())) ok = false
+  for (const k of WIPE_KEYS) if (readRaw(k) !== null) ok = false
+  return { ok }
+}
+export const clearAppData = wipeAllData
