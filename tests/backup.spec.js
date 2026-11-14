@@ -83,7 +83,9 @@ test.describe('backup / restore', () => {
     await expect(page.getByTestId('import-preview')).toContainText('Hiện tại trên thiết bị')
     page.once('dialog', (d) => d.dismiss())
     await page.getByRole('button', { name: 'Thay thế dữ liệu hiện tại' }).click()
-    await page.waitForTimeout(800)
+    // confirm() và applyBackup() chạy đồng bộ trong handler click, nên khi click xong quyết định đã xong: không cần chờ.
+    await expect(page.getByTestId('import-preview')).toBeVisible() // vẫn ở bước xem trước, không tải lại
+    await expect(page.getByRole('button', { name: 'Hoàn tác lần nhập gần nhất' })).toHaveCount(0) // không có bản chụp => không ghi
     expect((await readState(page)).name).toBe('Test A')
   })
 

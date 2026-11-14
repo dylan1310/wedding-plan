@@ -2,9 +2,9 @@
   "appId": "com.weddingplan.app",
   "appName": "Plan Cưới",
   "webDir": "dist",
-  "ios": { "contentInset": "never", "backgroundColor": "#fff7f9" },
+  "ios": { "contentInset": "never", "backgroundColor": "#faf8f7" },
   "plugins": {
     "Keyboard": { "resize": "body" },
-    "StatusBar": { "style": "DARK" }
+    "StatusBar": { "style": "LIGHT" }
   }
 }

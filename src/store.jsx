@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import { loadState, nativeWriteFailedFlag, onWriteStatus, saveState } from './storage.js'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { flushStorage, loadState, nativeWriteFailedFlag, onWriteStatus, saveState } from './storage.js'
 
 const Ctx = createContext(null)
 
@@ -17,6 +17,17 @@ export function Provider({ children }) {
     setLastSaveOk(saveState(s))
   }, [s, readOnly])
   const set = (patch) => setS((p) => ({ ...p, ...(typeof patch === 'function' ? patch(p) : patch) }))
-  return <Ctx.Provider value={{ s, set, saveFailed, notice, dismissNotice: () => setNotice(null) }}>{children}</Ctx.Provider>
+  const cur = useRef(s)
+  useEffect(() => { cur.current = s }, [s])
+  // Ghi có xác nhận: chỉ trả về true khi dữ liệu đã thực sự nằm trong kho (web: localStorage; iOS: đã flush native).
+  // Ghi thất bại đồng bộ -> không đổi state (giữ nguyên dữ liệu đã xác nhận trên màn hình và trong kho).
+  const commit = async (patch) => {
+    if (readOnly) return false
+    const next = { ...cur.current, ...patch }
+    if (!saveState(next)) return false
+    cur.current = next; setS(next)
+    return flushStorage()
+  }
+  return <Ctx.Provider value={{ s, set, commit, saveFailed, notice, dismissNotice: () => setNotice(null) }}>{children}</Ctx.Provider>
 }
 export const useStore = () => useContext(Ctx)

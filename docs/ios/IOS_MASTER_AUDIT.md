@@ -148,6 +148,15 @@ No skill will be claimed as used unless it is installed and inspected.
 5. Remove or relabel the fake-service routes (D6)?
 6. Self-host the Be Vietnam Pro font (removes the Google Fonts request)?
 
+**Answers (2026-11-13):**
+
+1. `git init` approved, local commits only (baseline `231480a`).
+2. Skills: the answer was contradictory (all three selected *and* "install nothing"), so I will re-ask before Stage 4.
+3. Not answered yet.
+4. Drop `pc-email`, `pc-phone`, `pc-ref` and `pc-partner` from exports. Old files must still import.
+5. Hide the fake routes from navigation, keep the code, and make the copy honest.
+6. Not answered yet.
+
 ## 11. Execution order
 
 1. **Stage 1:**

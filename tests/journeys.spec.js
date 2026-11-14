@@ -34,6 +34,10 @@ test('wedding info persists after reload', async ({ page }) => {
   await page.getByLabel('Ngày cưới dự kiến').fill('2030-06-15')
   await page.getByLabel('Ngân sách dự kiến (đồng)').fill('250000000')
   await page.getByLabel('Khu vực').selectOption('Hà Nội')
+  // Explicit save: nothing is written until "Lưu"; success is only reported after set().
+  expect((await state(page)).name || '').toBe('')
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click()
+  await expect(page.getByText('Đã cập nhật thông tin cưới')).toBeVisible()
   await page.reload()
   const s = await state(page)
   expect(s).toMatchObject({ name: 'Hoa & Nam', weddingDate: '2030-06-15', budget: 250000000, region: 'Hà Nội' })
@@ -44,7 +48,7 @@ test('guest add / confirm / delete persists', async ({ page }) => {
   await page.goto('/guests')
   await expect(page.locator('main h1')).toHaveText('Danh sách khách')
   await page.getByLabel('Tên khách mời').fill('Nguyễn Văn A')
-  await page.getByLabel('Bên').selectOption('Nhà gái')
+  await page.getByLabel('Bên', { exact: true }).selectOption('Nhà gái')
   await page.getByRole('button', { name: 'Thêm' }).click()
   await expect(page.getByRole('cell', { name: 'Nguyễn Văn A', exact: true })).toBeVisible()
   await page.getByLabel('Xác nhận Nguyễn Văn A').check()
@@ -52,7 +56,7 @@ test('guest add / confirm / delete persists', async ({ page }) => {
   await expect(page.getByRole('cell', { name: 'Nguyễn Văn A', exact: true })).toBeVisible()
   expect((await state(page)).guests).toEqual([{ n: 'Nguyễn Văn A', side: 'Nhà gái', ok: true }])
   await expect(page.getByText('Đã xác nhận').first()).toBeVisible()
-  await page.locator('tbody tr', { hasText: 'Nguyễn Văn A' }).getByRole('button').click()
+  await page.locator('tbody tr', { hasText: 'Nguyễn Văn A' }).getByRole('button', { name: 'Xoá Nguyễn Văn A' }).click()
   await expect(page.getByRole('cell', { name: 'Nguyễn Văn A', exact: true })).toHaveCount(0)
   await page.reload()
   expect((await state(page)).guests).toEqual([])
@@ -124,24 +128,93 @@ test('favorites empty state offers a way forward', async ({ page }) => {
   await expect(page.getByText('Chưa có mục yêu thích')).toBeVisible()
 })
 
-test('header bell -> notifications, heart -> favorites', async ({ page }) => {
+test('minimal top bar: heart -> favorites, no bell/search/points', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /thông báo/i }).or(page.getByRole('link', { name: /thông báo/i })).first().click()
-  await expect(page).toHaveURL(/\/notifications/)
-  await page.goto('/')
-  await page.getByRole('button', { name: /yêu thích/i }).or(page.getByRole('link', { name: /yêu thích/i })).first().click()
+  const bar = page.getByTestId('app-sticky-header')
+  await expect(bar.getByRole('link', { name: /thông báo/i })).toHaveCount(0)
+  await expect(bar.getByRole('textbox')).toHaveCount(0)
+  await bar.getByRole('link', { name: 'Yêu thích' }).click()
   await expect(page).toHaveURL(/\/favorites/)
+  await bar.getByRole('button', { name: 'Quay lại' }).click()
+  await expect(page).toHaveURL(/\/$/)
 })
 
-test('notification settings toggle persists', async ({ page }) => {
-  await page.goto('/notifications')
-  const box = page.getByLabel('Bình luận trong cộng đồng').or(page.locator('label.row', { hasText: 'Bình luận trong cộng đồng' }).locator('input'))
-  await expect(box).not.toBeChecked()
-  await box.check()
-  await page.reload()
-  await expect(box).toBeChecked()
-  await page.getByRole('link', { name: 'Hộp thông báo' }).click()
-  await expect(page.getByText('Chưa có thông báo')).toBeVisible()
+test('Back on a deep link falls back to the parent route', async ({ page }) => {
+  await page.goto('/budget')
+  await page.getByTestId('app-sticky-header').getByRole('button', { name: 'Quay lại' }).click()
+  await expect(page).toHaveURL(/\/prep$/)
+})
+
+test('gamification is gone: retired routes redirect home, no points/streak/deals UI', async ({ page }) => {
+  for (const p of ['/points', '/points/history', '/shop', '/store', '/coupons', '/events', '/event/1', '/deals', '/deals/0', '/referral', '/merge-game', '/wrapped', '/beta']) {
+    await page.goto(p)
+    await expect(page, p).toHaveURL(/\/$/)
+  }
+  await expect(page.locator('[aria-label="Sự kiện đang diễn ra"]')).toHaveCount(0)
+  for (const route of ['/', '/me', '/prep', '/explore']) {
+    await page.goto(route)
+    await expect(page.locator('body'), route).not.toContainText(/điểm danh|chuỗi ngày|tích điểm|đổi quà|mã giảm giá|ưu đãi/i)
+  }
+})
+
+test('guest delete can be undone at the same position', async ({ page }) => {
+  await page.goto('/guests')
+  for (const n of ['A1', 'B2', 'C3']) { await page.getByLabel('Tên khách mời').fill(n); await page.getByRole('button', { name: 'Thêm', exact: true }).click() }
+  await page.getByRole('button', { name: 'Xoá B2' }).click()
+  await expect.poll(async () => (await state(page)).guests.map((g) => g.n)).toEqual(['A1', 'C3'])
+  await page.getByRole('button', { name: 'Hoàn tác' }).click()
+  await expect.poll(async () => (await state(page)).guests.map((g) => g.n)).toEqual(['A1', 'B2', 'C3'])
+})
+
+test('schedule delete is labelled and can be undone', async ({ page }) => {
+  await page.goto('/schedule')
+  await page.getByLabel('Nội dung').fill('Thử váy')
+  await page.getByLabel('Ngày').fill('2030-01-02')
+  await page.getByRole('button', { name: 'Thêm', exact: true }).click()
+  await page.getByRole('button', { name: 'Xoá lịch hẹn Thử váy' }).click()
+  await expect.poll(async () => ((await state(page)).schedule || []).length).toBe(0)
+  await page.getByRole('button', { name: 'Hoàn tác' }).click()
+  await expect.poll(async () => ((await state(page)).schedule || []).map((x) => x.t)).toEqual(['Thử váy'])
+})
+
+test('diary entry can be edited and deleted with in-app confirm', async ({ page }) => {
+  await page.goto('/couple-diary')
+  await page.getByRole('textbox').first().fill('Đi xem nhà hàng')
+  await page.locator('main form').first().getByRole('button').first().click()
+  await expect.poll(async () => ((await state(page)).diary || []).length).toBe(1)
+  await page.getByRole('button', { name: /^Xoá/ }).first().click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.getByRole('dialog').getByRole('button', { name: 'Huỷ' }).click()
+  expect(((await state(page)).diary || []).length).toBe(1)
+  await page.getByRole('button', { name: /^Xoá/ }).first().click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Xoá', exact: true }).click()
+  await expect.poll(async () => ((await state(page)).diary || []).length).toBe(0)
+})
+
+test('seating shows guest names (regression: g.name was undefined)', async ({ page }) => {
+  await page.goto('/')
+  await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ schemaVersion: 2, guests: [{ n: 'Lan', side: 'Nhà gái', ok: false }] })), KEY)
+  await page.goto('/guests/seating')
+  await expect(page.locator('main')).toContainText('Lan')
+})
+
+test('fake online-service screens redirect home and keep the data they stored', async ({ page }) => {
+  await page.goto('/')
+  const legacy = { 'pc-notif': '{"remind":true,"comm":true}', 'pc-blocked': '["TEST-user"]', 'pc-email': 'test@example.invalid' }
+  await page.evaluate((l) => { for (const [k, v] of Object.entries(l)) localStorage.setItem(k, v) }, legacy)
+  for (const p of ['/auth', '/join?mode=signup', '/business/apply', '/notifications', '/notifications/inbox', '/community/notifications', '/settings/blocked', '/contact', '/support', '/gallery', '/tips', '/my-deliveries/1']) {
+    await page.goto(p)
+    await expect(page, p).toHaveURL(/\/$/)
+    await expect(page.getByTestId('page-error')).toHaveCount(0)
+  }
+  await page.goto('/couple-diary/write')
+  await expect(page).toHaveURL(/\/couple-diary$/)
+  expect(await page.evaluate((ks) => Object.fromEntries(ks.map((k) => [k, localStorage.getItem(k)])), Object.keys(legacy))).toEqual(legacy)
+  // Bản sao lưu vẫn mang theo các khoá cũ (không mất dữ liệu người dùng).
+  await page.goto('/me')
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Xuất dữ liệu (JSON)' }).click()])
+  const data = JSON.parse(await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8')).data
+  for (const [k, v] of Object.entries(legacy)) expect(data[k], k).toBe(v)
 })
 
 test('RSVP: add confirmed guest shows in guest list', async ({ page }) => {

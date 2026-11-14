@@ -7,72 +7,180 @@ final class AppUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    // Đóng popup sự kiện nếu có (web hiện popup mỗi phiên).
-    func dismissEventsIfPresent() {
-        let close = app.buttons["Đóng"]
-        if close.waitForExistence(timeout: 15) { close.tap() }
+    // Vùng giao diện được tìm theo landmark + aria-label trong src/App.jsx (WKWebView không đưa data-testid
+    // vào cây accessibility). WebKit nối vai trò vào nhãn ("Điều hướng chính, complementary"), nên so khớp phần đầu.
+    func landmark(_ label: String) -> XCUIElement {
+        app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch
     }
+    func tabBar() -> XCUIElement { landmark("Điều hướng chính") }
+    func mainContent() -> XCUIElement { app.otherElements["main"].firstMatch }
 
+    // Tab ở thanh điều hướng chính: một truy vấn duy nhất, không dò links/buttons.
+    func tab(_ name: String) -> XCUIElement { tabBar().links[name].firstMatch }
+
+    // Mở app và chờ giao diện sẵn sàng (thanh điều hướng chính đã render). Không còn popup sự kiện để đóng.
     func launchFresh() {
         app.launch()
-        dismissEventsIfPresent()
+        XCTAssertTrue(tabBar().waitForExistence(timeout: 20), "App chưa hiện thanh điều hướng sau khi mở")
     }
-
-    func tab(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
-    func link(_ name: String) -> XCUIElement { app.links[name].firstMatch }
 
     func testLaunchShowsHomeWithTabBar() {
         launchFresh()
+        XCTAssertTrue(tabBar().waitForExistence(timeout: 10), "Thiếu thanh điều hướng chính")
         for t in ["Trang chủ", "Chuẩn bị", "Khám phá", "Hỏi Hoa", "Của tôi"] {
-            XCTAssertTrue(app.links[t].firstMatch.waitForExistence(timeout: 10) || app.buttons[t].firstMatch.exists, "Thiếu tab \(t)")
+            XCTAssertTrue(tab(t).waitForExistence(timeout: 10), "Thiếu tab \(t)")
         }
     }
 
+    // iPad xoay ngang (bố cục ≥901px: thanh bên + thanh trên cùng): nội dung không được nằm dưới thanh trạng thái.
+    // Chiều cao thanh trạng thái lấy từ SpringBoard; nếu iOS không đưa phần tử đó ra thì dùng 24pt (thanh trạng thái iPad).
+    func testIPadLandscapeContentClearsStatusBar() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Chỉ áp dụng cho iPad") }
+        launchFresh()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let win = app.windows.firstMatch
+        let wide = expectation(for: NSPredicate { _, _ in win.frame.width > win.frame.height }, evaluatedWith: nil)
+        wait(for: [wide], timeout: 10)
+        let logo = tabBar().staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plan Cưới")).firstMatch
+        XCTAssertTrue(logo.waitForExistence(timeout: 10), "Không thấy thanh bên khi xoay ngang")
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        let barBottom = sb.exists && sb.frame.height > 0 ? sb.frame.maxY : 24
+        snap("ipad-landscape")
+        XCTAssertGreaterThanOrEqual(logo.frame.minY, barBottom, "Logo thanh bên nằm dưới thanh trạng thái (y=\(logo.frame.minY), thanh=\(barBottom))")
+        let top = landmark("Thanh trên cùng")
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "Thiếu thanh trên cùng")
+        let first = top.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue])).firstMatch
+        XCTAssertTrue(first.exists, "Thanh trên cùng không có nội dung")
+        XCTAssertGreaterThanOrEqual(first.frame.minY, barBottom, "Nội dung thanh trên cùng nằm dưới thanh trạng thái (y=\(first.frame.minY), thanh=\(barBottom))")
+    }
+
+    // Tiêu đề trang được tìm trong vùng <main>, không lẫn với nhãn tab cùng tên.
     func testNavigateBetweenTabs() {
         launchFresh()
-        for (t, heading) in [("Của tôi", "Của tôi"), ("Chuẩn bị", "Chuẩn bị"), ("Khám phá", "Khám phá")] {
-            let el = app.links[t].firstMatch.exists ? app.links[t].firstMatch : app.buttons[t].firstMatch
-            XCTAssertTrue(el.waitForExistence(timeout: 10))
+        for (t, heading) in [("Của tôi", "Của tôi"), ("Chuẩn bị", "Chuẩn bị cưới"), ("Khám phá", "Khám phá")] {
+            let el = tab(t)
+            XCTAssertTrue(el.waitForExistence(timeout: 10), "Thiếu tab \(t)")
             el.tap()
-            XCTAssertTrue(app.staticTexts[heading].firstMatch.waitForExistence(timeout: 10) || app.otherElements[heading].firstMatch.exists, "Không thấy trang \(heading)")
+            XCTAssertTrue(mainContent().staticTexts[heading].firstMatch.waitForExistence(timeout: 10), "Không thấy trang \(heading)")
         }
     }
+
+    // Thay toàn bộ giá trị của ô nhập (không phụ thuộc dữ liệu cũ trên Simulator): đặt con trỏ ở cuối ô,
+    // xoá đúng số ký tự đang có, xác nhận ô rỗng, gõ giá trị mới và xác nhận ô chứa đúng giá trị đó.
+    // WKWebView trả placeholder làm value khi ô rỗng.
+    func replaceText(_ field: XCUIElement, with text: String, placeholder: String) {
+        field.tap()
+        let current = (field.value as? String) ?? ""
+        let existing = current == placeholder ? "" : current
+        if !existing.isEmpty {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: existing.count))
+        }
+        let cleared = (field.value as? String) ?? ""
+        XCTAssertTrue(cleared.isEmpty || cleared == placeholder, "Ô chưa được xoá hết, còn: '\(cleared)'")
+        field.typeText(text)
+        XCTAssertEqual(field.value as? String, text, "Ô không chứa đúng giá trị vừa nhập")
+    }
+
+    func nameField() -> XCUIElement { app.textFields["Tên của anh chị"].firstMatch }
+
+    // Mở form "Nhập thông tin cưới" ở "Của tôi" và gõ tên mới (thay hẳn tên cũ nếu có). Chưa bấm Lưu.
+    func typeNameDraft(_ name: String) {
+        openMe()
+        let setup = app.buttons["Nhập thông tin cưới"].firstMatch
+        XCTAssertTrue(setup.waitForExistence(timeout: 10)); setup.tap()
+        let field = nameField()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        replaceText(field, with: name, placeholder: "Tên của anh chị")
+    }
+
+    // Mép trên của phần bị bàn phím che: bàn phím, hoặc thanh phụ kiện form của WKWebView nằm ngay trên nó.
+    func keyboardTopY() -> CGFloat {
+        let kb = app.keyboards.firstMatch
+        XCTAssertTrue(kb.waitForExistence(timeout: 10), "Bàn phím chưa mở")
+        var top = kb.frame.minY
+        let win = app.windows.firstMatch.frame
+        for bar in app.toolbars.allElementsBoundByIndex where bar.exists && bar.frame.minY > win.midY {
+            top = min(top, bar.frame.minY)
+        }
+        return top
+    }
+
+    // Đặt tên và bấm Lưu khi bàn phím VẪN MỞ: nút Lưu phải nằm trọn trong phần màn hình còn thấy
+    // (dưới sticky header, trên bàn phím). Chờ bố cục ổn định bằng điều kiện hình học, không chờ theo giờ.
+    func enterName(_ name: String) {
+        typeNameDraft(name)
+        let save = app.buttons["Lưu"].firstMatch
+        XCTAssertTrue(save.exists, "Form thông tin cưới thiếu nút Lưu")
+        let header = stickyHeaderMaxY()
+        let visible = NSPredicate { _, _ in
+            let top = self.keyboardTopY()
+            let f = save.frame
+            return f.maxY <= top + 1 && f.minY >= header - 1
+        }
+        if XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: visible, object: nil)], timeout: 10) != .completed {
+            snap("save-under-keyboard-\(Int(Date().timeIntervalSince1970))")
+        }
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "Bàn phím đã đóng: phép thử không còn kiểm được nút Lưu khi bàn phím mở")
+        let top = keyboardTopY(), f = save.frame
+        XCTAssertLessThanOrEqual(f.maxY, top + 1, "Nút Lưu bị bàn phím che (Lưu \(f), mép bàn phím \(top))")
+        XCTAssertGreaterThanOrEqual(f.minY, header - 1, "Nút Lưu bị sticky header che (Lưu \(f), header \(header))")
+        XCTAssertTrue(save.isHittable, "Nút Lưu không chạm được khi bàn phím mở"); save.tap()
+        XCTAssertTrue(text("Đã cập nhật thông tin cưới").waitForExistence(timeout: 10), "Không báo đã lưu")
+    }
+
+    // Form đang mở đúng bản nháp đã gõ (kèm thông báo khôi phục), rồi Huỷ để dọn nháp.
+    func assertDraftRestoredThenDiscard(_ name: String, _ why: String) {
+        XCTAssertTrue(nameField().waitForExistence(timeout: 15), "Form không tự mở lại bản nháp \(why)")
+        XCTAssertEqual(nameField().value as? String, name, "Bản nháp không được khôi phục đúng \(why)")
+        XCTAssertTrue(text("Đã khôi phục bản nháp").exists, "Thiếu thông báo đã khôi phục nháp \(why)")
+        let cancel = app.buttons["Huỷ"].firstMatch
+        XCTAssertTrue(cancel.isHittable, "Nút Huỷ không chạm được"); cancel.tap()
+        XCTAssertTrue(nameField().waitForNonExistence(timeout: 10), "Huỷ không đóng form")
+        XCTAssertFalse(mainContent().staticTexts[name].firstMatch.exists, "Bản nháp bị ghi vào dữ liệu đã lưu")
+    }
+
+    // Tên duy nhất mỗi lần chạy: tên cũ còn trên Simulator không thể làm test pass nhầm.
+    func uniqueName() -> String { "Thu Test \(UInt32.random(in: 1000...9999))" }
 
     // Nhập tên ở "Của tôi", thoát hẳn app, mở lại: dữ liệu phải còn (kho native).
     func testNamePersistsAfterRestart() {
         launchFresh()
-        let me = app.links["Của tôi"].firstMatch.exists ? app.links["Của tôi"].firstMatch : app.buttons["Của tôi"].firstMatch
-        XCTAssertTrue(me.waitForExistence(timeout: 10)); me.tap()
-        let setup = app.buttons["Nhập thông tin cưới"].firstMatch
-        XCTAssertTrue(setup.waitForExistence(timeout: 10)); setup.tap()
-        let field = app.textFields["Tên của anh chị"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap()
-        field.typeText("Thu Test")
-        // chờ ghi native
-        sleep(2)
+        let name = uniqueName()
+        enterName(name) // toast chỉ hiện sau khi kho native xác nhận đã ghi (store.commit -> flushStorage)
         app.terminate()
-        app.launch()
-        dismissEventsIfPresent()
-        XCTAssertTrue(app.staticTexts["Thu Test"].firstMatch.waitForExistence(timeout: 15) || app.links["Thu Test"].firstMatch.exists || app.buttons["Thu Test ▾"].exists || app.otherElements.containing(NSPredicate(format: "label CONTAINS 'Thu Test'")).firstMatch.exists, "Tên không còn sau khi mở lại app")
+        launchFresh()
+        // Tên hiện ở thẻ hồ sơ trang Của tôi (thanh trên cùng không còn nút tài khoản).
+        openMe()
+        XCTAssertTrue(mainContent().staticTexts[name].firstMatch.waitForExistence(timeout: 15), "Tên không còn sau khi mở lại app")
+    }
+
+    // P1.2a: nhập tên, về Home rồi thoát hẳn app ngay, không chờ: tên phải còn nguyên khi mở lại.
+    func testNamePersistsAfterBackgroundWithoutWait() {
+        launchFresh()
+        let name = uniqueName()
+        enterName(name)
+        XCUIDevice.shared.press(.home)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), object: app)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 10), .completed, "App không rời tiền cảnh sau khi bấm Home")
+        app.terminate()
+        launchFresh()
+        openMe()
+        XCTAssertTrue(mainContent().staticTexts[name].firstMatch.waitForExistence(timeout: 15), "Tên không còn sau khi về nền và thoát app")
     }
 
     // Xuất sao lưu phải mở Share sheet native (WKWebView không tải được blob).
     func testExportOpensShareSheet() {
         launchFresh()
-        let me = app.links["Của tôi"].firstMatch.exists ? app.links["Của tôi"].firstMatch : app.buttons["Của tôi"].firstMatch
-        XCTAssertTrue(me.waitForExistence(timeout: 10)); me.tap()
-        let export = app.buttons["Xuất dữ liệu (JSON)"].firstMatch
-        var tries = 0
-        while !export.isHittable && tries < 8 { app.swipeUp(); tries += 1 }
-        XCTAssertTrue(export.waitForExistence(timeout: 10)); export.tap()
+        tapExport()
         let sheet = app.otherElements["ActivityListView"].firstMatch
         XCTAssertTrue(sheet.waitForExistence(timeout: 15) || app.buttons["Close"].firstMatch.waitForExistence(timeout: 5) || app.navigationBars["UIActivityContentView"].exists, "Share sheet không mở")
     }
 
     func openSettings() {
-        let me = app.links["Của tôi"].firstMatch.exists ? app.links["Của tôi"].firstMatch : app.buttons["Của tôi"].firstMatch
-        XCTAssertTrue(me.waitForExistence(timeout: 10)); me.tap()
-        let st = app.links.containing(NSPredicate(format: "label CONTAINS %@", "Giao diện sáng tối")).firstMatch
+        openMe()
+        let st = app.links.containing(NSPredicate(format: "label CONTAINS %@", "Kết nối AI, ngôn ngữ")).firstMatch
         XCTAssertTrue(st.waitForExistence(timeout: 10))
         scrollTo(st); st.tap()
         if !app.staticTexts["Kết nối AI"].firstMatch.waitForExistence(timeout: 10) { snap("settings-missing-\(Int(Date().timeIntervalSince1970))") }
@@ -86,14 +194,50 @@ final class AppUITests: XCTestCase {
         try? app.debugDescription.write(toFile: dir + "/" + name + ".txt", atomically: true, encoding: .utf8)
     }
 
-    // Phần tử nằm trong vùng an toàn: bấm được và không bị thanh tab cố định ở đáy che (tránh bấm nhầm tab).
+    // Thanh đầu trang cố định (sticky header, `.top` trong src/App.jsx): role="banner" + aria-label
+    // "Thanh trên cùng" để XCUITest thấy được (WKWebView không đưa data-testid vào cây accessibility).
+    // WebKit iOS nối vai trò vào nhãn ("Thanh trên cùng, banner") nên so khớp phần đầu nhãn.
+    static let stickyHeaderLabel = "Thanh trên cùng"
+    func stickyHeader() -> XCUIElement {
+        app.otherElements.matching(NSPredicate(format: "label BEGINSWITH %@", AppUITests.stickyHeaderLabel)).firstMatch
+    }
+
+    // Đáy thật của sticky header, đọc từ khung trong cây accessibility (không đoán số cố định).
+    // Không tìm thấy hoặc khung không hợp lệ -> fail rõ ràng (continueAfterFailure = false), không dùng ngưỡng cũ.
+    func stickyHeaderMaxY() -> CGFloat {
+        let header = stickyHeader()
+        if !header.exists { snap("sticky-header-missing-\(Int(Date().timeIntervalSince1970))") }
+        XCTAssertTrue(header.exists, "Không tìm thấy sticky header '\(AppUITests.stickyHeaderLabel)' trong cây accessibility")
+        let f = header.frame
+        let win = app.windows.firstMatch.frame
+        let valid = !f.isNull && !f.isEmpty && f.height > 0 && f.maxY > win.minY && f.maxY < win.midY
+        XCTAssertTrue(valid, "Khung sticky header không hợp lệ: \(f) (cửa sổ \(win))")
+        return f.maxY
+    }
+
+    // Phần tử nằm trong vùng an toàn: bấm được, nằm hẳn dưới sticky header ở đỉnh
+    // (tránh bấm trúng nền header) và không bị thanh tab cố định ở đáy che (tránh bấm nhầm tab).
     func inSafeArea(_ el: XCUIElement) -> Bool {
         guard el.exists && el.isHittable else { return false }
         let win = app.windows.firstMatch.frame
+        let top = stickyHeaderMaxY()
         var bottom = win.maxY * 0.85
-        let home = app.links["Trang chủ"].firstMatch
+        let home = tab("Trang chủ")
         if home.exists && home.frame.minY > win.midY { bottom = min(bottom, home.frame.minY - 8) }
-        return el.frame.minY > win.minY + 60 && el.frame.maxY < bottom
+        return el.frame.minY > top && el.frame.maxY < bottom
+    }
+
+    // Sticky header phải lộ ra trong cây accessibility với khung hợp lệ (điều kiện cho inSafeArea).
+    func testStickyHeaderExposedToAccessibility() {
+        launchFresh()
+        let header = stickyHeader()
+        let found = header.waitForExistence(timeout: 10)
+        snap("sticky-header-tree")
+        XCTAssertTrue(found, "Sticky header không có trong cây accessibility")
+        // Thanh trên cùng tối giản: tìm kiếm đã chuyển vào Khám phá; nút Yêu thích nằm trong header.
+        let fav = header.links["Yêu thích"].firstMatch
+        XCTAssertTrue(fav.exists, "Thiếu nút Yêu thích trong header")
+        XCTAssertGreaterThanOrEqual(stickyHeaderMaxY(), fav.frame.maxY, "Đáy header phải nằm dưới nút Yêu thích")
     }
 
     // Vuốt nhẹ (lên rồi xuống) tới khi phần tử vào vùng an toàn; tránh lướt quá đà bỏ qua phần tử.
@@ -111,8 +255,9 @@ final class AppUITests: XCTestCase {
     }
 
     func openMe() {
-        let me = app.links["Của tôi"].firstMatch.exists ? app.links["Của tôi"].firstMatch : app.buttons["Của tôi"].firstMatch
-        XCTAssertTrue(me.waitForExistence(timeout: 10)); me.tap()
+        let me = tab("Của tôi")
+        XCTAssertTrue(me.waitForExistence(timeout: 10), "Thiếu tab Của tôi"); me.tap()
+        XCTAssertTrue(mainContent().staticTexts["Của tôi"].firstMatch.waitForExistence(timeout: 10), "Chưa vào trang Của tôi")
     }
 
     // Văn bản có nhãn CHỨA chuỗi t (matching = chính phần tử; containing sẽ tìm phần tử con và không bao giờ khớp).
@@ -184,10 +329,10 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "Không thấy hộp xác nhận")
         XCTAssertTrue(alert.buttons["Ok"].exists, "Hộp xác nhận không có nút Ok")
         alert.buttons["Ok"].tap()
-        XCTAssertTrue(app.buttons["Xuất dữ liệu (JSON)"].firstMatch.waitForNonExistence(timeout: 10) || !undo.exists, "Không rời trang sau khi xoá")
-        sleep(2)
+        // Backup.jsx chỉ điều hướng về "/" sau khi wipeAllData đã chờ kho native ghi xong.
+        XCTAssertTrue(app.buttons["Xuất dữ liệu (JSON)"].firstMatch.waitForNonExistence(timeout: 15), "Không rời trang sau khi xoá")
         for _ in 0..<2 { // mở lại app hai lần
-            app.terminate(); app.launch(); dismissEventsIfPresent()
+            app.terminate(); launchFresh()
             openMe()
             XCTAssertTrue(app.buttons["Xuất dữ liệu (JSON)"].firstMatch.waitForExistence(timeout: 10))
             XCTAssertFalse(undo.exists, "Vẫn hoàn tác được sau khi xoá dữ liệu")
@@ -202,15 +347,16 @@ final class AppUITests: XCTestCase {
         let disconnect = app.buttons["Ngắt kết nối"].firstMatch
         let key = app.secureTextFields.firstMatch
         scrollTo(key)
-        if disconnect.exists { disconnect.tap(); sleep(1) }
+        if disconnect.exists { disconnect.tap(); XCTAssertTrue(disconnect.waitForNonExistence(timeout: 10), "Ngắt kết nối không xong") }
         if !key.waitForExistence(timeout: 10) { snap("keyfield-missing") }
         XCTAssertTrue(key.exists, "Không thấy ô khoá API"); key.tap()
         key.typeText("TESTKEY-not-real-123")
         XCTAssertTrue(disconnect.waitForExistence(timeout: 5), "Khoá chưa được lưu")
         snap("keychain-before-restart")
+        // NỢ KỸ THUẬT: saveAi ghi Keychain không có tín hiệu "đã ghi xong" nào lộ ra giao diện để chờ theo điều kiện.
         sleep(3)
         app.terminate()
-        app.launch(); dismissEventsIfPresent()
+        launchFresh()
         openSettings()
         scrollTo(app.secureTextFields.firstMatch)
         if !disconnect.waitForExistence(timeout: 15) { snap("keychain-after-restart") }
@@ -224,16 +370,15 @@ final class AppUITests: XCTestCase {
         let disconnect = app.buttons["Ngắt kết nối"].firstMatch
         let key = app.secureTextFields.firstMatch
         scrollTo(key)
-        if disconnect.exists { disconnect.tap(); sleep(1) }
+        if disconnect.exists { disconnect.tap(); XCTAssertTrue(disconnect.waitForNonExistence(timeout: 10), "Ngắt kết nối không xong") }
         if !key.waitForExistence(timeout: 10) { snap("keyfield-missing") }
         XCTAssertTrue(key.exists, "Không thấy ô khoá API"); key.tap()
         key.typeText("TESTKEY-not-real-456")
         XCTAssertTrue(disconnect.waitForExistence(timeout: 5), "Khoá chưa được lưu")
-        sleep(2)
+        sleep(2) // NỢ KỸ THUẬT: như trên, không có tín hiệu Keychain đã ghi xong.
         // Của tôi -> Thông tin cá nhân -> Xoá tài khoản -> Xoá vĩnh viễn
-        app.terminate(); app.launch(); dismissEventsIfPresent()
-        let me = app.links["Của tôi"].firstMatch.exists ? app.links["Của tôi"].firstMatch : app.buttons["Của tôi"].firstMatch
-        XCTAssertTrue(me.waitForExistence(timeout: 10)); me.tap()
+        app.terminate(); launchFresh()
+        openMe()
         let profile = app.links.containing(NSPredicate(format: "label CONTAINS %@", "Quản lý hồ sơ")).firstMatch
         scrollTo(profile); XCTAssertTrue(profile.waitForExistence(timeout: 10)); profile.tap()
         let del = app.links["Xoá tài khoản"].firstMatch
@@ -244,11 +389,113 @@ final class AppUITests: XCTestCase {
         if !alert.waitForExistence(timeout: 10) { print("DEBUG-TREE:\n" + app.debugDescription) }
         XCTAssertTrue(alert.exists, "Không thấy hộp xác nhận")
         alert.buttons.element(boundBy: alert.buttons.count - 1).tap() // nút xác nhận (OK) là nút cuối
-        sleep(3)
-        app.terminate(); app.launch(); dismissEventsIfPresent()
+        // AccountDeletion chỉ điều hướng về "/" sau khi wipe + xoá khoá + flushStorage thành công.
+        if !perm.waitForNonExistence(timeout: 15) { snap("perm-delete-stuck") }
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Chưa xoá được hết dữ liệu")).firstMatch.exists, "Xoá vĩnh viễn báo lỗi bộ nhớ")
+        XCTAssertFalse(perm.exists, "Không rời trang sau khi Xoá vĩnh viễn")
+        app.terminate(); launchFresh()
         openSettings()
         scrollTo(app.secureTextFields.firstMatch)
         XCTAssertTrue(app.secureTextFields.firstMatch.waitForExistence(timeout: 10))
         XCTAssertFalse(disconnect.exists, "Khoá AI vẫn còn sau khi Xoá vĩnh viễn")
+    }
+
+    // Bản nháp "Thông tin cưới": rời trang rồi quay lại, form mở lại đúng nội dung chưa lưu.
+    func testInfoDraftSurvivesNavigation() {
+        launchFresh()
+        let name = uniqueName()
+        typeNameDraft(name)
+        // Bàn phím iOS che thanh tab (isHittable vẫn báo true): như người dùng, ẩn bàn phím trước khi đổi tab.
+        let kb = app.keyboards.firstMatch
+        if kb.exists { mainContent().staticTexts["Của tôi"].firstMatch.tap() }
+        XCTAssertTrue(kb.waitForNonExistence(timeout: 10), "Bàn phím không ẩn")
+        let prep = tab("Chuẩn bị")
+        XCTAssertTrue(prep.waitForExistence(timeout: 5), "Không thấy tab Chuẩn bị"); prep.tap()
+        XCTAssertTrue(mainContent().staticTexts["Chuẩn bị cưới"].firstMatch.waitForExistence(timeout: 10))
+        openMe()
+        assertDraftRestoredThenDiscard(name, "sau khi chuyển trang")
+    }
+
+    // Bản nháp còn sau khi về nền và thoát hẳn app (không bấm Lưu).
+    func testInfoDraftSurvivesTerminate() {
+        launchFresh()
+        let name = uniqueName()
+        typeNameDraft(name)
+        XCUIDevice.shared.press(.home)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), object: app)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 10), .completed, "App không rời tiền cảnh sau khi bấm Home")
+        app.terminate()
+        launchFresh()
+        openMe()
+        assertDraftRestoredThenDiscard(name, "sau khi thoát và mở lại app")
+    }
+
+    // Ô đánh dấu trong WKWebView lộ ra dạng switch (iOS) hoặc checkBox; giá trị "1" = đã chọn.
+    func toggleControl(_ label: String) -> XCUIElement {
+        let types = [XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.checkBox.rawValue]
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", label, types)).firstMatch
+    }
+    func isOn(_ el: XCUIElement) -> Bool { ["1", "true"].contains("\(el.value ?? "")") }
+    func waitOn(_ el: XCUIElement, _ on: Bool) -> Bool {
+        let p = NSPredicate { _, _ in el.exists && self.isOn(el) == on }
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: p, object: nil)], timeout: 10) == .completed
+    }
+
+    // Đánh dấu xong một việc ở Chuẩn bị: lưu lại sau khi thoát app; bỏ đánh dấu để trả Simulator về như cũ.
+    func testPrepTaskCompletePersists() {
+        launchFresh()
+        tab("Chuẩn bị").tap()
+        XCTAssertTrue(mainContent().staticTexts["Chuẩn bị cưới"].firstMatch.waitForExistence(timeout: 10))
+        let types = [XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.checkBox.rawValue]
+        // Bỏ các nút bật/tắt aria-pressed (ngày trên lịch "d/m…", chip xem/lọc) mà WKWebView cũng lộ ra dạng switch.
+        let chips = ["Ngày đã chọn", "Tất cả việc riêng", "Chưa xong", "Đã xong", "Tất cả"]
+        let all = mainContent().descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@ AND NOT (label MATCHES %@) AND NOT (label IN %@)", types, "^[0-9]+/[0-9]+.*", chips))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 10), "Không thấy việc nào để đánh dấu")
+        guard let task = all.allElementsBoundByIndex.first(where: { !isOn($0) && !$0.label.isEmpty }) else {
+            return XCTFail("Mọi việc đã xong, không còn việc để kiểm")
+        }
+        let label = task.label
+        scrollTo(task); XCTAssertTrue(inSafeArea(task), "Việc '\(label)' không vào vùng bấm an toàn")
+        task.tap()
+        XCTAssertTrue(waitOn(toggleControl(label), true), "Việc '\(label)' không được đánh dấu xong")
+        XCUIDevice.shared.press(.home)
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate(format: "state != %d", XCUIApplication.State.runningForeground.rawValue), object: app)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 10), .completed)
+        app.terminate(); launchFresh()
+        tab("Chuẩn bị").tap()
+        let again = toggleControl(label)
+        XCTAssertTrue(again.waitForExistence(timeout: 10), "Không thấy lại việc '\(label)'")
+        XCTAssertTrue(isOn(again), "Việc '\(label)' mất trạng thái xong sau khi mở lại app")
+        scrollTo(again); again.tap()
+        XCTAssertTrue(waitOn(again, false), "Không bỏ đánh dấu được việc '\(label)'")
+    }
+
+    // Khách mời: thêm, xác nhận tham dự, còn sau khi thoát app; sau đó xoá khách thử.
+    func testGuestRsvpPersists() {
+        launchFresh()
+        openMe()
+        let guests = app.links.containing(NSPredicate(format: "label CONTAINS %@", "Khách hai nhà")).firstMatch
+        XCTAssertTrue(guests.waitForExistence(timeout: 10)); scrollTo(guests); guests.tap()
+        let field = app.textFields["Tên khách mời"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Chưa vào trang Danh sách khách")
+        let guest = "Khach Test \(UInt32.random(in: 1000...9999))"
+        field.tap(); field.typeText(guest)
+        let add = app.buttons["Thêm"].firstMatch
+        XCTAssertTrue(add.isHittable, "Nút Thêm khách bị che"); add.tap()
+        let rsvp = toggleControl("Xác nhận " + guest)
+        XCTAssertTrue(rsvp.waitForExistence(timeout: 10), "Khách mới không hiện trong danh sách")
+        XCTAssertFalse(isOn(rsvp), "Khách mới đã bị đánh dấu xác nhận sẵn")
+        if app.keyboards.firstMatch.exists { mainContent().staticTexts["Danh sách khách"].firstMatch.tap() }
+        scrollTo(rsvp); rsvp.tap()
+        XCTAssertTrue(waitOn(rsvp, true), "Không xác nhận tham dự được")
+        app.terminate(); launchFresh()
+        openMe()
+        XCTAssertTrue(guests.waitForExistence(timeout: 10)); scrollTo(guests); guests.tap()
+        let again = toggleControl("Xác nhận " + guest)
+        XCTAssertTrue(again.waitForExistence(timeout: 10), "Khách mất sau khi mở lại app")
+        XCTAssertTrue(isOn(again), "Xác nhận tham dự mất sau khi mở lại app")
+        let del = app.buttons["Xoá " + guest].firstMatch
+        scrollTo(del); del.tap()
+        XCTAssertTrue(again.waitForNonExistence(timeout: 10), "Không xoá được khách thử")
     }
 }

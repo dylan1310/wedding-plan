@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import { askAI, connected, loadAi, PROVIDERS } from '../ai.js'
+import { guestName } from '../plan.js'
 
 const Crumb = ({ title }) => (
   <div className="crumb"><Link to="/">Trang chủ</Link> › {title}</div>
@@ -100,28 +101,6 @@ export function AiTool() {
   )
 }
 
-const FAQS = [
-  ['Plan Cưới là gì?', 'Ứng dụng giúp các cặp đôi lên kế hoạch cưới: checklist, ngân sách, khách mời, tìm nhà cung cấp.'],
-  
-  ['Dữ liệu của tôi lưu ở đâu?', 'Bản clone này lưu trong trình duyệt (localStorage), không gửi đi đâu.'],
-  ['Làm sao thêm khách mời?', 'Vào Của tôi › Khách mời hoặc /guests.'],
-  ['Xem tuổi vợ chồng có chính xác không?', 'Chỉ là quan niệm dân gian để tham khảo.'],
-]
-
-export function Faq() {
-  const [open, setOpen] = useState(0)
-  return (
-    <div className="page">
-      <h1 style={{ fontSize: 30, marginBottom: 16 }}>Câu hỏi thường gặp</h1>
-      {FAQS.map(([q, a], i) => (
-        <div key={q} className="card" style={{ cursor: 'pointer' }} onClick={() => setOpen(open === i ? -1 : i)}>
-          <b>{q}</b>{open === i && <p style={{ marginTop: 8, color: 'var(--mut)' }}>{a}</p>}
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export function About() {
   return (
     <div className="page"><div className="card">
@@ -148,7 +127,7 @@ export function Seating() {
         {Array.from({ length: tables }, (_, i) => (
           <div key={i} className="card">
             <h3>Bàn {i + 1}</h3>
-            {guests.slice(i * per, (i + 1) * per).map((g, j) => <div key={j} className="row">{typeof g === 'string' ? g : g.name}</div>)}
+            {guests.slice(i * per, (i + 1) * per).map((g, j) => <div key={j} className="row">{guestName(g)}</div>)}
           </div>
         ))}
       </div>
@@ -198,4 +177,3 @@ export function CatPage({ slug }) {
   )
 }
 
-export const TITLES = { '/my-deliveries': 'Giao hàng', '/couple-diary/write': 'Viết nhật ký' }

@@ -53,11 +53,6 @@ export const VENDORS = [
   { id: 18, type: 'vest', name: 'Vest Men Studio', area: 'Quận 10, TP.HCM', rating: 4.8, reviews: 120, price: null, img: 6 },
 ]
 
-export const DEALS = [
-  { t: 'Ưu đãi tháng này', d: 'Giảm đến 30%, kèm quà tặng' },
-  { t: 'Combo chụp ảnh + váy cưới', d: 'Tiết kiệm đến 5 triệu' },
-]
-
 export const TIPS = [
   ['Lễ dạm ngõ cần chuẩn bị gì', 'le-dam-ngo-can-chuan-bi-gi'],
   ['Đăng ký kết hôn cần giấy tờ gì', 'dang-ky-ket-hon-can-giay-to-gi'],

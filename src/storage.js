@@ -85,6 +85,12 @@ const track = (k, p) => {
 }
 // Chờ mọi lần ghi native đang dở. Trả về true nếu không còn khoá nào lỗi.
 export const flushStorage = async () => { while (pending.size) await Promise.all([...pending]); return failedKeys.size === 0 }
+// Trạng thái ghi tại thời điểm gọi (chỉ đọc, không chờ). Không bao giờ báo "đã lưu" khi còn lần ghi đang chạy
+// hoặc kho native không mở được. { ok: đã lưu hết, pending: số lần ghi đang chạy, failed: số khoá có lần ghi gần nhất lỗi }
+export const writeStatus = () => ({ ok: !failed && pending.size === 0 && failedKeys.size === 0, pending: pending.size, failed: failedKeys.size })
+// Phát lại cờ lỗi ghi cho UI (listener chỉ cập nhật state đồng bộ) rồi trả writeStatus(). Không chờ và không
+// đụng tới các lần ghi đang chạy; lần ghi xong sau đó tự cập nhật cờ lỗi qua track().
+export const recheckWriteStatus = () => { notify(); return writeStatus() }
 
 export const readRaw = (k) => { if (failed) return null; if (cache) return cache.has(k) ? cache.get(k) : null; try { return localStorage.getItem(k) } catch { return null } }
 export const writeRaw = (k, v) => {

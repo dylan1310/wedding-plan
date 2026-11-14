@@ -1,6 +1,7 @@
 // Sao lưu / khôi phục dữ liệu localStorage. Khóa API AI (pc-ai) KHÔNG nằm trong bản sao lưu.
 import { isNative, shareTextFile } from './platform/share.js'
 import { CORRUPT_KEY, SCHEMA_VERSION, SNAPSHOT_KEY, STATE_KEY, flushStorage, migrateState, readRaw, removeRaw, removeWebViewCopy, writeRaw } from './storage.js'
+import { INFO_DRAFT_KEY } from './draft.js'
 export { STATE_KEY }
 export const APP_ID = 'plan-cuoi'
 export const BACKUP_VERSION = 1
@@ -150,7 +151,7 @@ export async function undoImport() {
 }
 
 // Mọi khoá có chứa (bản sao của) dữ liệu kế hoạch, kể cả bản chụp hoàn tác / nâng cấp / bản hỏng.
-export const WIPE_KEYS = [...DATA_KEYS, PREV_KEY, PENDING_KEY, LAST_KEY, SNAPSHOT_KEY, CORRUPT_KEY]
+export const WIPE_KEYS = [...DATA_KEYS, PREV_KEY, PENDING_KEY, LAST_KEY, SNAPSHOT_KEY, CORRUPT_KEY, INFO_DRAFT_KEY]
 
 // Xoá vĩnh viễn dữ liệu kế hoạch trên thiết bị (khoá AI không bị đụng tới; xoá khoá AI bằng clearAi()).
 // Xoá cả bản chụp hoàn tác, nên "Hoàn tác" không thể khôi phục dữ liệu đã xoá, kể cả sau khi khởi động lại.

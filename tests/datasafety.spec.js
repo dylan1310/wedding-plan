@@ -13,10 +13,23 @@ const UNDO = 'Hoàn tác lần nhập gần nhất'
 
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('evt', '1')) })
 
-async function importReplace(page) {
+// Seed the plan state the way a previous session would have left it.
+// The app renders only after initStorage() resolves (it lazily imports @capacitor/core), so page.goto's "load"
+// can return before the app has read and re-saved its initial state. A write landing between that read and the
+// first save is overwritten by the app. Wait until the app has rendered AND written its initial state (the only
+// writer of KEY in a fresh context) before seeding; after that nothing writes KEY without user action.
+async function seedState(page, state) {
   await page.goto('/me')
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(A)])
+  await expect(page.getByRole('heading', { name: 'Sao lưu dữ liệu' })).toBeVisible()
+  await page.waitForFunction((k) => localStorage.getItem(k) !== null, KEY)
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(state)])
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'Sao lưu dữ liệu' })).toBeVisible()
+  expect((await readState(page)).name).toBe(state.name) // seed really landed
+}
+
+async function importReplace(page) {
+  await seedState(page, A)
   await upload(page, backupText(B))
   page.once('dialog', (d) => d.accept())
   await page.getByRole('button', { name: 'Thay thế dữ liệu hiện tại' }).click()
@@ -66,28 +79,28 @@ test.describe('D5 corrupt backups and stored values never blank the app', () => 
     ['unsupported version', backupText(B, {}, { version: 99 })],
   ]) {
     test(`import ${name}: rejected with message, data preserved`, async ({ page }) => {
-      await page.goto('/me')
-      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(A)])
-      await page.reload()
+      await seedState(page, A)
       await upload(page, text)
       await expect(page.getByTestId('backup-msg')).toBeVisible()
       await expect(page.getByTestId('backup-msg')).toHaveAttribute('role', 'alert')
       await expect(page.getByTestId('import-preview')).toHaveCount(0)
       expect((await readState(page)).name).toBe('Plan A')
-      await page.goto('/notifications'); await expect(page.getByRole('heading', { name: 'Cài đặt thông báo' })).toBeVisible()
-      await page.goto('/settings/blocked'); await expect(page.getByRole('heading', { name: 'Danh sách chặn' })).toBeVisible()
+      // Màn "Cài đặt thông báo" / "Danh sách chặn" đã gỡ (giả lập dịch vụ online): kiểm thẳng kho, bản nhập bị từ chối không ghi khoá nào.
+      expect(await page.evaluate(() => [localStorage.getItem('pc-notif'), localStorage.getItem('pc-blocked')])).toEqual([null, null])
+      await page.goto('/me'); await expect(page.getByRole('heading', { name: 'Sao lưu dữ liệu' })).toBeVisible()
     })
   }
 
-  test('corrupt stored pc-notif / pc-blocked render defaults instead of crashing', async ({ page }) => {
+  test('corrupt stored pc-notif / pc-blocked never crash the app and are not silently deleted', async ({ page }) => {
     await page.goto('/')
     await page.evaluate(() => { localStorage.setItem('pc-notif', 'not json'); localStorage.setItem('pc-blocked', '{"x":1}') })
-    await page.goto('/notifications')
-    await expect(page.getByRole('heading', { name: 'Cài đặt thông báo' })).toBeVisible()
-    await expect(page.getByRole('checkbox')).toHaveCount(4)
-    await page.goto('/settings/blocked')
-    await expect(page.getByText('Chưa chặn ai')).toBeVisible()
-    await expect(page.getByTestId('page-error')).toHaveCount(0)
+    // Hai màn đọc các khoá này đã gỡ; đường dẫn cũ về Trang chủ, app vẫn chạy, dữ liệu cũ vẫn nằm nguyên.
+    for (const p of ['/notifications', '/settings/blocked', '/me']) {
+      await page.goto(p)
+      await expect(page.locator('main h1').first()).toBeVisible()
+      await expect(page.getByTestId('page-error')).toHaveCount(0)
+    }
+    expect(await page.evaluate(() => [localStorage.getItem('pc-notif'), localStorage.getItem('pc-blocked')])).toEqual(['not json', '{"x":1}'])
   })
 })
 

@@ -1,128 +1,150 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { ChevronRight, Lock } from 'lucide-react'
 import { useStore } from '../store.jsx'
-import { readRaw, writeRaw } from '../storage.js'
 import { daysTo } from '../data.js'
+import { useUi } from '../ui.jsx'
 import BackupCard from './Backup.jsx'
+import { flushStorage } from '../storage.js'
+import { NAME_MAX, clearInfoDraft, infoFromState, infoPatch, readInfoDraft, sameInfo, validateInfo, writeInfoDraft } from '../draft.js'
 
+// Only routes that do something real on this device. Fake services (mail, business, push, blocked users,
+// contact form, partner invite) are not linked from here.
 const SECTIONS = [
-  ['Chuẩn bị cưới', [
-    ['Sửa thông tin cưới', 'Đổi ngày dự kiến, khu vực, giai đoạn chuẩn bị', '#info'],
-    ['Lịch cưới', 'Đặt ngày cưới và quản lý lịch', '/prep'],
+  ['Kế hoạch', [
+    ['Danh sách khách', 'Khách hai nhà và xác nhận tham dự', '/guests'],
+    ['Ngân sách', 'Dự kiến và thực chi', '/budget'],
+    ['Lịch trình ngày cưới', 'Mốc giờ trong ngày cưới', '/schedule'],
     ['Tài liệu chuẩn bị cưới', 'Báo cáo ngân sách, lịch trình, kịch bản MC, mẫu tin nhắn', '/documents'],
-    ['Câu hỏi đã gửi', 'Xem câu hỏi và yêu cầu đặt chỗ đã gửi', '/quote'],
+    ['Thiệp cưới online', 'Tạo thiệp và trang xác nhận tham dự', '/thiep-cuoi'],
+    ['Nhật ký chung', 'Hành trình chuẩn bị của hai người', '/couple-diary'],
+    ['Bình chọn', 'Cùng chọn khi còn phân vân', '/couple-vote'],
   ]],
-  ['Tài khoản', [
-    ['Thông tin cá nhân', 'Quản lý hồ sơ và tài khoản', '/profile'],
-    ['Hộp thư', 'Trao đổi email với nhà cung cấp qua Gmail', '/mail'],
-    ['Chuyển sang tài khoản doanh nghiệp', 'Đăng ký làm nhà cung cấp cưới', '/business'],
-    ['Cài đặt thông báo', 'Quản lý thông báo đẩy', '/notifications'],
-    ['Danh sách chặn', 'Quản lý người dùng đã chặn', '/settings/blocked'],
-    ['Cài đặt', 'Giao diện sáng tối, ngôn ngữ', '/settings'],
-    ['Cách Plan Cưới dùng dữ liệu', 'Dữ liệu thu thập, mục đích sử dụng, thời gian lưu', '/privacy'],
-  ]],
-  ['Nội dung đã tạo', [
-    ['Thiệp cưới online', 'Chọn mẫu thiệp cưới cùng ZenLove', '/thiep-cuoi'],
-    ['Mô phỏng váy cưới', 'Kết quả thử váy cưới tại nhà', '/ai-studio/dress-tour'],
-    ['Mô phỏng trang điểm', 'Kết quả thử trang điểm hợp gương mặt', '/ai-studio/makeup-room'],
-    ['Tư vấn cưới', 'Bảng màu cá nhân, tóc, trang điểm, váy cưới', '/ai-studio/consulting'],
-    ['Xem trước kiểu tóc mới', 'Kết quả thử kiểu tóc và màu tóc', '/ai-studio/hair-room'],
-  ]],
-  ['Hỗ trợ khách hàng', [
-    ['Hướng dẫn sử dụng', 'Khám phá, hỏi đáp, ưu đãi, AI, thiệp cưới', '/help'],
-    ['Chatbot hỗ trợ', 'Giải đáp ngay, cần thì nối nhân viên', '/hoa'],
-    ['Liên hệ hỗ trợ', 'Gửi câu hỏi cho bộ phận hỗ trợ', '/contact'],
+  ['Ứng dụng', [
+    ['Thông tin cá nhân', 'Quản lý hồ sơ trên thiết bị, xoá toàn bộ dữ liệu', '/profile'],
+    ['Cài đặt', 'Kết nối AI, ngôn ngữ, dữ liệu', '/settings'],
+    ['Cách Plan Cưới dùng dữ liệu', 'Dữ liệu nằm ở đâu và ai thấy được', '/privacy'],
+    ['Hướng dẫn sử dụng', 'Các tính năng chính', '/help'],
     ['Câu hỏi thường gặp', 'Các thắc mắc phổ biến', '/faq'],
   ]],
 ]
+const REGIONS = ['TP.HCM', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng', 'Tỉnh khác']
+
+// Nháp đã lưu từ lần trước (nếu khác dữ liệu đã xác nhận) -> mở lại form đúng như lúc rời đi.
+function restoreDraft(s) {
+  const d = readInfoDraft()
+  if (!d) return null
+  if (sameInfo(d, infoFromState(s, REGIONS[0]))) { clearInfoDraft(); return null }
+  return d
+}
 
 export default function Me() {
-  const { s, set } = useStore()
-  const [edit, setEdit] = useState(false)
-  const [code, setCode] = useState('')
-  const [linked, setLinked] = useState(() => readRaw('pc-partner') || '')
-  const link = () => { if (code.trim()) { writeRaw('pc-partner', code.trim()); setLinked(code.trim()); setCode('') } }
-  const stats = [
-    ['Yêu thích', s.favs.length, '/favorites'], ['Điểm', s.points.toLocaleString('vi-VN'), '/points'], ['Mã giảm giá', 0, '/coupons'],
-    ['Báo giá', 0, '/quote'], ['Bảng nhà cung cấp', Object.keys(s.picks).length, '/quote'], ['Thành phẩm', 0, '/ai-studio/my-results'], ['Hộp thư', '-', '/mail'],
-  ]
+  const { s, set, commit } = useStore()
+  const { toast } = useUi()
+  const loc = useLocation()
+  const [restored] = useState(() => restoreDraft(s))
+  const [draft, setDraft] = useState(restored)
+  const [wasRestored, setWasRestored] = useState(!!restored)
+  const [errs, setErrs] = useState({})
+  const [saveErr, setSaveErr] = useState('')
+  const [draftWarn, setDraftWarn] = useState(false)
+  const [busy, setBusy] = useState(false)
+  // Mở form: giữ nguyên nháp đang có (không bao giờ ghi đè nội dung người dùng đang nhập).
+  const open = () => setDraft((d) => d ?? infoFromState(s, REGIONS[0]))
+  useEffect(() => {
+    if (loc.hash === '#info') open()
+    if (loc.hash === '#backup') document.getElementById('backup')?.scrollIntoView()
+  }, [loc.hash]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Mỗi thay đổi được ghi vào khoá nháp riêng, không đụng tới dữ liệu kế hoạch.
+  const edit = (k, v) => {
+    const next = { ...draft, [k]: v }
+    setDraft(next); setSaveErr('')
+    if (errs[k]) setErrs((p) => { const n = { ...p }; delete n[k]; return n })
+    const ok = sameInfo(next, infoFromState(s, REGIONS[0])) ? clearInfoDraft() : writeInfoDraft(next)
+    setDraftWarn(!ok)
+  }
+  const close = () => { setDraft(null); setErrs({}); setSaveErr(''); setDraftWarn(false); setWasRestored(false) }
+  const cancel = () => { clearInfoDraft(); close() }
+  // Lưu: kiểm tra -> ghi kế hoạch và chờ kho xác nhận -> chỉ khi đó mới xoá nháp và báo thành công.
+  const save = async (e) => {
+    e.preventDefault()
+    if (busy) return
+    const v = validateInfo(draft)
+    setErrs(v)
+    if (Object.keys(v).length) return
+    setBusy(true); setSaveErr('')
+    let ok = false
+    try { ok = await commit(infoPatch(draft)) } catch { ok = false }
+    if (!ok) {
+      setBusy(false)
+      setSaveErr('Chưa lưu được thông tin cưới (bộ nhớ thiết bị báo lỗi). Bản nháp vẫn được giữ, hãy thử lại.')
+      return
+    }
+    clearInfoDraft(); await flushStorage() // nháp còn sót cũng vô hại: lần mở sau trùng dữ liệu đã lưu sẽ tự bỏ
+    setBusy(false); close()
+    toast('Đã cập nhật thông tin cưới')
+  }
   const left = s.weddingDate ? daysTo(s.weddingDate) : null
+  const stats = [['Khách mời', s.guests.length, '/guests'], ['Yêu thích', s.favs.length, '/favorites'], ['Nhà cung cấp đã chọn', Object.keys(s.picks).length, '/explore']]
   return (
     <div className="page">
-      <h1 style={{ fontSize: 28, marginBottom: 12 }}>Của tôi</h1>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <div className="circ" style={{ width: 54, height: 54, fontSize: 22 }}>{(s.name || 'K')[0].toUpperCase()}</div>
-        <div style={{ flex: 1 }}><b style={{ fontSize: 18 }}>{s.name || 'Khách'}</b><p style={{ color: 'var(--mut)' }}>Dữ liệu lưu trên thiết bị này</p></div>
-        <button className="btn sm" onClick={() => setEdit(true)}>Nhập thông tin cưới</button>
+      <h1 className="ptitle">Của tôi</h1>
+      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div className="circ" aria-hidden="true" style={{ width: 54, height: 54, fontSize: 22, background: 'var(--brand-soft)', color: 'var(--brand-strong)', border: 0 }}>{(s.name || 'K')[0].toUpperCase()}</div>
+        <div style={{ flex: 1, minWidth: 160 }}>
+          <b style={{ fontSize: 18 }}>{s.name || 'Chưa đặt tên'}</b>
+          <p className="muted" style={{ fontSize: 14 }}>
+            {left !== null ? (left >= 0 ? `Còn ${left} ngày · ${new Date(s.weddingDate + 'T00:00').toLocaleDateString('vi-VN')}` : 'Ngày cưới đã qua') : 'Chưa có ngày cưới'}{s.region ? ' · ' + s.region : ''}
+          </p>
+        </div>
+        <button className="btn sm" onClick={open}>Nhập thông tin cưới</button>
       </div>
 
-      <div className="stat" style={{ gridTemplateColumns: 'repeat(4, 1fr)', margin: '12px 0' }}>
+      {draft && (
+        <form className="card" id="info" onSubmit={save} noValidate aria-busy={busy}>
+          <h3>Thông tin cưới</h3>
+          {wasRestored && <p className="muted" role="status" data-testid="draft-restored" style={{ fontSize: 14 }}>Đã khôi phục bản nháp chưa lưu. Bấm Lưu để cập nhật, hoặc Huỷ để bỏ bản nháp.</p>}
+          <label className="field">Tên<input value={draft.name} onChange={(e) => edit('name', e.target.value)} placeholder="Tên của anh chị" autoComplete="off" maxLength={NAME_MAX + 20} aria-invalid={!!errs.name} aria-describedby={errs.name ? 'err-name' : undefined} /></label>
+          {errs.name && <p id="err-name" className="form-err">{errs.name}</p>}
+          <label className="field">Ngày cưới dự kiến<input type="date" value={draft.weddingDate} onChange={(e) => edit('weddingDate', e.target.value)} aria-invalid={!!errs.weddingDate} aria-describedby={errs.weddingDate ? 'err-date' : undefined} /></label>
+          {errs.weddingDate && <p id="err-date" className="form-err">{errs.weddingDate}</p>}
+          <label className="field">Khu vực
+            <select value={draft.region} onChange={(e) => edit('region', e.target.value)}>
+              {REGIONS.map((r) => <option key={r}>{r}</option>)}
+            </select>
+          </label>
+          <label className="field">Ngân sách dự kiến (đồng)<input type="number" inputMode="numeric" min="0" value={draft.budget} onChange={(e) => edit('budget', e.target.value)} aria-invalid={!!errs.budget} aria-describedby={errs.budget ? 'err-budget' : undefined} /></label>
+          {errs.budget && <p id="err-budget" className="form-err">{errs.budget}</p>}
+          {draftWarn && <p className="form-err">Chưa ghi được bản nháp vào bộ nhớ thiết bị. Nội dung vẫn còn trên màn hình.</p>}
+          {saveErr && <p role="alert" className="form-err" data-testid="info-save-error">{saveErr}</p>}
+          <div className="form-actions"><button className="btn sm" disabled={busy}>Lưu</button><button type="button" className="btn sm secondary" onClick={cancel} disabled={busy}>Huỷ</button></div>
+        </form>
+      )}
+
+      <div className="stat">
         {stats.map(([l, v, to]) => <Link key={l} to={to}><b>{v}</b>{l}</Link>)}
       </div>
 
       <div className="card">
-        {left !== null && left >= 0
-          ? <><h3>Còn {left} ngày đến ngày cưới</h3><p style={{ color: 'var(--mut)' }}>{new Date(s.weddingDate).toLocaleDateString('vi-VN')}</p></>
-          : <><h3>Đặt ngày cưới</h3><p style={{ color: 'var(--mut)' }}>Hoa sẽ đếm ngược và chuẩn bị lịch riêng cho anh chị</p></>}
-        <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setEdit(true)}>Thiết lập</button>
-      </div>
-
-      <div className="card">
-        <h3>Cùng bạn đời chuẩn bị</h3>
-        <p style={{ color: 'var(--mut)' }}>Cùng quản lý lịch, ngân sách, nhật ký</p>
-        <Link to="/prep" className="row">Chia sẻ lịch <ChevronRight size={16} /></Link>
-        <Link to="/budget" className="row">Quản lý chia sẻ chi phí <ChevronRight size={16} /></Link>
-        <Link to="/couple-diary" className="row">Nhật ký chung <ChevronRight size={16} /></Link>
-        {linked
-          ? <p style={{ marginTop: 8 }}>Đã nhập mã mời: <b>{linked}</b></p>
-          : <>
-              <button className="btn sm" style={{ margin: '8px 8px 8px 0' }} onClick={() => setLinked('M' + Math.random().toString(36).slice(2, 8).toUpperCase())}>Tạo mã mời và chia sẻ</button>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <input className="field" style={{ margin: 0 }} aria-label="Bạn đời đã gửi mã? Nhập mã" placeholder="Bạn đời đã gửi mã? Nhập mã" value={code} onChange={(e) => setCode(e.target.value)} />
-                <button className="btn sm" onClick={link}>Nhập</button>
-              </div>
-            </>}
-      </div>
-
-
-      <div className="card">
-        <h3>Thông tin thêm</h3>
-        <p style={{ color: 'var(--mut)', marginBottom: 8 }}>Mang thai, tái hôn, tự tổ chức… Chọn mục phù hợp để nhận hướng dẫn sát hơn</p>
+        <h3>Hoàn cảnh riêng</h3>
+        <p className="muted" style={{ marginBottom: 10, fontSize: 14 }}>Chọn mục phù hợp để ghi nhớ cho kế hoạch của anh chị. Chỉ lưu trên thiết bị này.</p>
         <div className="chips">
           {['Mang thai', 'Tái hôn', 'Tự tổ chức', 'Cưới ở quê', 'Cưới ở nước ngoài'].map((c) => {
             const on = (s.tags || []).includes(c)
-            return <button key={c} className={'chip2' + (on ? ' on' : '')} onClick={() => set({ tags: on ? s.tags.filter((x) => x !== c) : [...(s.tags || []), c] })}>{c}</button>
+            return <button key={c} aria-pressed={on} className={'chip2' + (on ? ' on' : '')} onClick={() => set((p) => ({ tags: on ? (p.tags || []).filter((x) => x !== c) : [...(p.tags || []), c] }))}>{c}</button>
           })}
         </div>
       </div>
 
-      {edit && (
-        <div className="card" id="info">
-          <h3>Sửa thông tin cưới</h3>
-          <label className="field">Tên<input value={s.name} onChange={(e) => set({ name: e.target.value })} placeholder="Tên của anh chị" /></label>
-          <label className="field">Ngày cưới dự kiến<input type="date" value={s.weddingDate} onChange={(e) => set({ weddingDate: e.target.value })} /></label>
-          <label className="field">Khu vực
-            <select value={s.region} onChange={(e) => set({ region: e.target.value })}>
-              {['TP.HCM', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng', 'Tỉnh khác'].map((r) => <option key={r}>{r}</option>)}
-            </select>
-          </label>
-          <label className="field">Ngân sách dự kiến (đồng)<input type="number" min="0" value={s.budget || ''} onChange={(e) => set({ budget: +e.target.value })} /></label>
-          <button className="btn sm" onClick={() => setEdit(false)}>Xong</button>
-        </div>
-      )}
-
       {SECTIONS.map(([title, items]) => (
         <div key={title} className="card">
           <h3>{title}</h3>
-          {items.map(([t, d, to]) => to === '#info'
-            ? <a key={t} href="#info" className="row" onClick={(e) => { e.preventDefault(); setEdit(true) }}><span><b>{t}</b><br /><small>{d}</small></span><ChevronRight size={16} /></a>
-            : <Link key={t} to={to} className="row"><span><b>{t}</b><br /><small>{d}</small></span><ChevronRight size={16} /></Link>)}
+          {items.map(([t, d, to]) => <Link key={t} to={to} className="row"><span className="grow"><b style={{ fontWeight: 600 }}>{t}</b><br /><small>{d}</small></span><ChevronRight size={16} aria-hidden="true" /></Link>)}
         </div>
       ))}
 
       <BackupCard />
-      <p style={{ color: 'var(--mut)', textAlign: 'center' }}>Phiên bản 2.2.0 · © 2026 Plan Cưới</p>
+      <p className="muted" style={{ textAlign: 'center', fontSize: 14, display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center' }}><Lock size={14} aria-hidden="true" />Không tài khoản, không máy chủ · Phiên bản 2.2.0</p>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { applyBackup, wipeAllData, downloadBackup, hasPrevious, importInterrupted, lastExport, mergeState, parseBackup, summarize, undoImport } from '../backup.js'
 import { useStore } from '../store.jsx'
 import { flushStorage } from '../storage.js'
+import { isNative } from '../platform/share.js'
 
 export default function BackupCard() {
   const { s } = useStore()
@@ -54,18 +55,20 @@ export default function BackupCard() {
   return (
     <div className="card" id="backup">
       <h3>Sao lưu dữ liệu</h3>
-      <p style={{ color: 'var(--mut)', marginBottom: 8 }}>Dữ liệu chỉ nằm trong trình duyệt này. Xóa dữ liệu trình duyệt là mất. Khóa AI không nằm trong bản sao lưu.</p>
+      <p className="muted" style={{ marginBottom: 8 }}>{isNative()
+        ? 'Dữ liệu chỉ nằm trên iPhone này, không đồng bộ lên mạng. Gỡ ứng dụng là mất dữ liệu. Tệp sao lưu được lưu qua bảng Chia sẻ (ví dụ vào Tệp). Khóa AI không nằm trong bản sao lưu.'
+        : 'Dữ liệu chỉ nằm trong trình duyệt này, không đồng bộ lên mạng. Xóa dữ liệu trình duyệt là mất. Tệp sao lưu được tải về thư mục Tải xuống. Khóa AI không nằm trong bản sao lưu.'}</p>
       <p data-testid="last-export" style={{ marginBottom: 8 }}>Lần xuất gần nhất: <b>{last ? new Date(last).toLocaleString('vi-VN') : 'chưa từng'}</b></p>
-      {stale && <p role="status" style={{ color: 'var(--red)', marginBottom: 8 }}>Anh chị chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
+      {stale && <p role="status" className="notice warn" style={{ marginBottom: 8 }}>Anh chị chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
       <div className="chips">
         <button className="btn sm" disabled={busy} onClick={exportNow}>Xuất dữ liệu (JSON)</button>
-        <button className="btn sm" style={{ background: '#52525b' }} onClick={() => fileRef.current.click()}>Nhập từ tệp…</button>
-        {importInterrupted() && <p role="alert" style={{ flexBasis: '100%', color: '#b91c1c' }}>Lần nhập gần nhất bị gián đoạn, dữ liệu có thể chưa đầy đủ. Bấm "Hoàn tác lần nhập gần nhất" để quay lại dữ liệu trước đó.</p>}
-        {hasPrevious() && <button className="btn sm" style={{ background: '#52525b' }} onClick={undo}>Hoàn tác lần nhập gần nhất</button>}
-        <button className="btn sm" style={{ background: '#52525b' }} disabled={busy} onClick={wipe}>Xóa dữ liệu</button>
+        <button className="btn sm secondary" onClick={() => fileRef.current.click()}>Nhập từ tệp…</button>
+        {importInterrupted() && <p role="alert" style={{ flexBasis: '100%', color: 'var(--danger)' }}>Lần nhập gần nhất bị gián đoạn, dữ liệu có thể chưa đầy đủ. Bấm "Hoàn tác lần nhập gần nhất" để quay lại dữ liệu trước đó.</p>}
+        {hasPrevious() && <button className="btn sm secondary" onClick={undo}>Hoàn tác lần nhập gần nhất</button>}
+        <button className="btn sm danger-ghost" disabled={busy} onClick={wipe}>Xóa dữ liệu</button>
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" aria-label="Chọn tệp sao lưu" data-testid="import-file" onChange={onFile} style={{ display: 'none' }} />
-      {msg && <p role={msg.ok ? 'status' : 'alert'} data-testid="backup-msg" style={{ marginTop: 8, color: msg.ok ? 'inherit' : 'var(--red)' }}>{msg.t}</p>}
+      {msg && <p role={msg.ok ? 'status' : 'alert'} data-testid="backup-msg" style={{ marginTop: 8, color: msg.ok ? 'inherit' : 'var(--danger)' }}>{msg.t}</p>}
       {parsed && (
         <div data-testid="import-preview" style={{ marginTop: 12 }}>
           <h4>Xem trước bản sao lưu ({new Date(parsed.backup.exportedAt).toLocaleString('vi-VN')})</h4>
@@ -73,12 +76,12 @@ export default function BackupCard() {
           {hasData && <>
             <h4 style={{ marginTop: 8 }}>Hiện tại trên thiết bị</h4>
             <table className="tbl"><tbody>{summarize(s).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>
-            <p style={{ color: 'var(--mut)', margin: '8px 0' }}>Gộp: giữ dữ liệu hiện có, thêm phần mới ({Object.keys(mergeState(s, parsed.state)).length ? 'khách, việc, yêu thích được hợp nhất' : ''}). Thay thế: ghi đè toàn bộ.</p>
+            <p className="muted" style={{ margin: '8px 0' }}>Gộp: giữ dữ liệu hiện có, thêm phần mới ({Object.keys(mergeState(s, parsed.state)).length ? 'khách, việc, yêu thích được hợp nhất' : ''}). Thay thế: ghi đè toàn bộ.</p>
           </>}
           <div className="chips">
             {hasData && <button className="btn sm" onClick={() => apply('merge')}>Gộp vào dữ liệu hiện tại</button>}
             <button className="btn sm" onClick={() => apply('replace')}>{hasData ? 'Thay thế dữ liệu hiện tại' : 'Nhập dữ liệu'}</button>
-            <button className="btn sm" style={{ background: '#52525b' }} onClick={() => setParsed(null)}>Hủy</button>
+            <button className="btn sm secondary" onClick={() => setParsed(null)}>Hủy</button>
           </div>
         </div>
       )}

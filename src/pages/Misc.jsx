@@ -48,6 +48,3 @@ export function Article() {
   )
 }
 
-export const Stub = ({ title, text }) => (
-  <div className="page"><div className="card"><h3>{title}</h3><p>{text || 'Tính năng này đang được phát triển.'}</p></div></div>
-)

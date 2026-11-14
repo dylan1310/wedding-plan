@@ -60,7 +60,7 @@ export default function Explore() {
         </div>
         <div className="sbar">
           <label className="search" style={{ background: '#fff', border: '1px solid var(--line)' }}>
-            <Search size={18} /><input value={sp.get('q') || ''} onChange={(e) => upd('q', e.target.value)} placeholder="Tìm theo tên hoặc khu vực" />
+            <Search size={18} /><input value={sp.get('q') || ''} onChange={(e) => upd('q', e.target.value)} placeholder="Tìm theo tên hoặc khu vực" aria-label="Tìm kiếm" />
           </label>
           <button className="pill" onClick={() => setFilterOpen(!filterOpen)}><SlidersHorizontal size={16} /> Bộ lọc</button>
         </div>
@@ -79,13 +79,6 @@ export default function Explore() {
         {list.length === 0 && <div className="card">Không có kết quả phù hợp.</div>}
         <div className="vgrid">
           {list.slice(0, 4).map(Card)}
-          {list.length > 4 && (
-            <div className="banner">
-              <span style={{ fontSize: 34 }}>🧧</span>
-              <div><b>Nhận báo giá nhiều nơi cùng lúc</b><br /><small>Để lại nhu cầu, các nhà cung cấp phù hợp sẽ gửi báo giá</small></div>
-              <button onClick={() => set((p) => ({ points: p.points }))}>Gửi nhu cầu</button>
-            </div>
-          )}
           {list.slice(4).map(Card)}
         </div>
       </>)}
