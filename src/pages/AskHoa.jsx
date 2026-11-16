@@ -63,8 +63,8 @@ function reply(text, s) {
   if (t.includes('nhà cung cấp') || t.includes('nhà hàng') || t.includes('studio') || t.includes('gợi ý')) {
     const area = s.region
     const pool = VENDORS.filter((v) => !area || v.area?.includes?.(area)).length ? VENDORS.filter((v) => !area || v.area?.includes?.(area)) : VENDORS
-    const top = [...pool].sort((a, b) => b.rating - a.rating).slice(0, 3)
-    return (area ? `Theo khu vực ${area}, ` : '') + 'Hoa gợi ý vài nơi được đánh giá cao:\n' + top.map((v) => `• ${v.name} (${v.area}) – ${v.rating}★`).join('\n')
+    const top = pool.slice(0, 3)
+    return (area ? `Theo khu vực ${area}, ` : '') + 'đây là vài tên trong danh sách tham khảo ở mục Khám phá:\n' + top.map((v) => `• ${v.name} (${v.area})`).join('\n') + '\n\nHoa chưa xác minh các nơi này và không có giá hay đánh giá của họ. Anh chị tự liên hệ hỏi giá, rồi lưu nhà cung cấp của mình ở Bảng nhà cung cấp.'
   }
   const tip = TIPS.find(([n]) => n.toLowerCase().split(' ').some((w) => w.length > 4 && t.includes(w)))
   if (tip) return `Anh chị có thể đọc bài "${tip[0]}" trong Cẩm nang cưới.`

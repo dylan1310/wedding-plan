@@ -86,7 +86,7 @@ export function parseBackup(text, size = text?.length || 0) {
   let state
   try { state = JSON.parse(data[STATE_KEY]) } catch { return { error: 'Dữ liệu kế hoạch bị hỏng.' } }
   if (!state || typeof state !== 'object' || Array.isArray(state)) return { error: 'Dữ liệu kế hoạch bị hỏng.' }
-  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'chat', 'quotes', 'comms', 'votes', 'diary', 'posts']) if (k in state && !Array.isArray(state[k])) return { error: `Trường "${k}" phải là danh sách.` }
+  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'chat', 'quotes', 'comms', 'votes', 'diary', 'posts', 'myVendors']) if (k in state && !Array.isArray(state[k])) return { error: `Trường "${k}" phải là danh sách.` }
   for (const k of ['done', 'picks', 'spent']) if (k in state && (state[k] === null || typeof state[k] !== 'object' || Array.isArray(state[k]))) return { error: `Trường "${k}" không hợp lệ.` }
   if ('budget' in state && typeof state.budget !== 'number') return { error: 'Ngân sách phải là số.' }
   if (Number(state.schemaVersion) > SCHEMA_VERSION) return { error: `Dữ liệu trong bản sao lưu thuộc phiên bản ${state.schemaVersion}, mới hơn phiên bản ứng dụng hỗ trợ (${SCHEMA_VERSION}). Hãy cập nhật ứng dụng.` }
@@ -100,6 +100,12 @@ const uniq = (a, b) => { const seen = new Set(a.map((x) => JSON.stringify(x))); 
 export function mergeState(cur, inc) {
   const out = { ...inc, ...cur }
   for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'quotes', 'comms', 'votes', 'diary', 'posts', 'memory']) out[k] = uniq(cur[k] || [], inc[k] || [])
+  // Nhà cung cấp tự nhập (2026-11-16): gộp theo id, bản trên máy được ưu tiên khi trùng id.
+  if (Array.isArray(cur.myVendors) || Array.isArray(inc.myVendors)) {
+    const mine = Array.isArray(cur.myVendors) ? cur.myVendors : []
+    const ids = new Set(mine.map((x) => x && x.id))
+    out.myVendors = [...mine, ...(Array.isArray(inc.myVendors) ? inc.myVendors : []).filter((x) => !(x && ids.has(x.id)))]
+  }
   for (const k of ['done', 'picks', 'spent']) out[k] = { ...(inc[k] || {}), ...(cur[k] || {}) }
   for (const k of ['name', 'partnerName', 'weddingDate', 'region']) out[k] = cur[k] || inc[k] || ''
   out.budget = cur.budget || inc.budget || 0

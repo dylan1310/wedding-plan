@@ -376,12 +376,12 @@ final class AppUITests: XCTestCase {
         key.typeText("TESTKEY-not-real-456")
         XCTAssertTrue(disconnect.waitForExistence(timeout: 5), "Khoá chưa được lưu")
         sleep(2) // NỢ KỸ THUẬT: như trên, không có tín hiệu Keychain đã ghi xong.
-        // Của tôi -> Thông tin cá nhân -> Xoá tài khoản -> Xoá vĩnh viễn
+        // Của tôi -> Thông tin cá nhân -> Xoá toàn bộ dữ liệu trên thiết bị -> Xoá vĩnh viễn
         app.terminate(); launchFresh()
         openMe()
         let profile = app.links.containing(NSPredicate(format: "label CONTAINS %@", "Quản lý hồ sơ")).firstMatch
         scrollTo(profile); XCTAssertTrue(profile.waitForExistence(timeout: 10)); profile.tap()
-        let del = app.links["Xoá tài khoản"].firstMatch
+        let del = app.links["Xoá toàn bộ dữ liệu trên thiết bị"].firstMatch
         scrollTo(del); XCTAssertTrue(del.waitForExistence(timeout: 10)); del.tap()
         let perm = app.buttons["Xoá vĩnh viễn"].firstMatch
         XCTAssertTrue(perm.waitForExistence(timeout: 10)); perm.tap()

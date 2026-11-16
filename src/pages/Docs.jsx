@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Printer, Copy, BarChart3, Camera, Gem, Users, Flower2, HandCoins, Mic, HeartHandshake, MessageSquareText, Send } from 'lucide-react'
 import { useUi } from '../ui.jsx'
 import { useStore } from '../store.jsx'
-import { BUDGET_ITEMS, VENDORS, fmt } from '../data.js'
+import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 
 const dateStr = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : '[ngày cưới]')
 const who = (s) => s.name || 'Cô dâu & chú rể'
@@ -104,8 +104,8 @@ export function VendorDetail() {
       <div className="card">
         <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
-        <p>{v.area} · {v.rating}★ ({v.reviews} đánh giá)</p>
-        <p style={{ margin: '8px 0' }}><b>Giá:</b> {v.price || 'Liên hệ'}</p>
+        <p>{v.area}</p>
+        <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
         <div className="chips">
           <button className="btn sm secondary" aria-pressed={fav} onClick={() => toggle('favs')}>{fav ? 'Đã yêu thích' : 'Yêu thích'}</button>
           <button className="btn sm secondary" aria-pressed={s.compare.includes(v.id)} onClick={() => toggle('compare')}>{s.compare.includes(v.id) ? 'Bỏ so sánh' : 'So sánh'}</button>

@@ -53,3 +53,30 @@ test('clearAppData (Backup wipe) keeps AI keys; clearAi removes them', async () 
   const ai = await import('../../src/ai.js')
   ai.clearAi(); assert.equal(store.get('pc-ai'), undefined)
 })
+
+// Nhà cung cấp tự nhập (myVendors): đi qua sao lưu, gộp theo id, kiểu sai bị từ chối.
+const withVendors = (list) => JSON.stringify({ app: 'plan-cuoi', version: 1, data: { 'plancuoi-state-v1': JSON.stringify({ schemaVersion: 2, name: 'TEST-A', myVendors: list }) } })
+test('myVendors round-trips through export and import', () => {
+  store.clear()
+  const mv = [{ id: 'mv-1', name: 'TEST-Nhà hàng thật', type: 'venue', contact: 'TEST-0900', price: 'TEST-giá đã báo', note: '', status: 'Đang hỏi' }]
+  assert.ok(b.applyBackup(b.parseBackup(withVendors(mv)), 'replace').ok)
+  const r = b.parseBackup(JSON.stringify(b.buildBackup()))
+  assert.ok(!r.error, r.error)
+  assert.deepEqual(r.state.myVendors, mv)
+})
+test('merge keeps both vendor lists; the device copy wins on the same id', () => {
+  const cur = { myVendors: [{ id: 'mv-1', name: 'TEST-Trên máy' }] }
+  const inc = { myVendors: [{ id: 'mv-1', name: 'TEST-Trong tệp' }, { id: 'mv-2', name: 'TEST-Mới' }] }
+  assert.deepEqual(b.mergeState(cur, inc).myVendors.map((x) => x.name), ['TEST-Trên máy', 'TEST-Mới'])
+  assert.deepEqual(b.mergeState({}, inc).myVendors.map((x) => x.id), ['mv-1', 'mv-2'])
+})
+test('non-array myVendors is rejected', () => assert.match(b.parseBackup(withVendors({ id: 'x' })).error, /myVendors/))
+
+// Danh sách tham khảo: không có điểm đánh giá, số lượt đánh giá hay giá bịa đặt; có ghi chú nguồn.
+test('reference vendors carry no fabricated rating, review count or price', async () => {
+  const { VENDORS, VENDOR_NOTE } = await import('../../src/data.js')
+  assert.equal(VENDORS.length, 18)
+  for (const v of VENDORS) for (const k of ['rating', 'reviews', 'price']) assert.ok(!(k in v), `vendor ${v.id} has ${k}`)
+  assert.equal(new Set(VENDORS.map((v) => v.id)).size, 18)
+  assert.match(VENDOR_NOTE, /chưa được Plan Cưới xác minh/)
+})

@@ -5,7 +5,7 @@ import { readRaw, writeRaw, flushStorage } from '../storage.js'
 import { wipeAllData } from '../backup.js'
 import { clearAi } from '../ai.js'
 import { Trash2 } from 'lucide-react'
-import { VENDORS, TIPS, daysTo } from '../data.js'
+import { VENDORS, TIPS, EXPLORE_CATS, daysTo } from '../data.js'
 import { useUi } from '../ui.jsx'
 import { removeAt, insertAt } from '../plan.js'
 
@@ -24,7 +24,7 @@ export function Profile() {
         <label className="field">Tên<input value={s.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label className="field">Email<input type="email" value={email} onChange={(e) => { setEmail(e.target.value); lset('pc-email', e.target.value) }} /></label>
         <label className="field">Số điện thoại<input value={phone} onChange={(e) => { setPhone(e.target.value); lset('pc-phone', e.target.value) }} /></label>
-        <Link to="/account-deletion" style={{ color: 'var(--red)' }}>Xoá tài khoản</Link>
+        <Link to="/account-deletion" style={{ color: 'var(--red)' }}>Xoá toàn bộ dữ liệu trên thiết bị</Link>
       </Card>
     </div>
   )
@@ -52,7 +52,7 @@ const GUIDES = [
   ['ngan-sach', 'Quản lý ngân sách', 'Đặt tổng ngân sách, nhập thực chi từng hạng mục, xem báo cáo phân tích ở mục Tài liệu.'],
   ['hoi-hoa', 'Hỏi Hoa', 'Hỏi nhanh về chi phí, thứ tự lễ, thủ tục. Hoa trả lời theo thông tin anh chị đã nhập.'],
   ['du-lieu', 'Sao lưu dữ liệu', 'Dữ liệu chỉ nằm trên thiết bị này. Vào Của tôi › Sao lưu dữ liệu để tải tệp sao lưu, và dùng Khôi phục hoặc Gộp trên thiết bị khác.'],
-  ['thiep', 'Thiệp cưới online', 'Chọn mẫu, nhập thông tin, lưu và chia sẻ link thiệp cho khách.'],
+  ['thiep', 'Thiệp cưới', 'Chọn mẫu, nhập tên, ngày, địa điểm và lời mời, rồi bấm Xem để xem thiệp trên máy này. Plan Cưới chưa tạo được link gửi khách: thiệp chỉ nằm trên thiết bị này. Muốn gửi, anh chị chụp màn hình thiệp rồi gửi qua ứng dụng nhắn tin.'],
 ]
 export function Help() {
   return (
@@ -86,7 +86,7 @@ export function AccountDeletion() {
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const del = async () => {
-    if (!window.confirm('Xoá vĩnh viễn toàn bộ dữ liệu và khoá AI trên thiết bị này? Không thể hoàn tác.')) return
+    if (!window.confirm('Xoá vĩnh viễn toàn bộ dữ liệu cưới, bản nháp, bản chụp hoàn tác và khoá AI trên thiết bị này? Không thể hoàn tác. Tệp sao lưu đã xuất ra ngoài không bị xoá.')) return
     setBusy(true); setErr('')
     const r = await wipeAllData(); clearAi()
     const keysOk = await flushStorage()
@@ -94,9 +94,19 @@ export function AccountDeletion() {
     location.href = '/'
   }
   return (
-    <div className="page"><Back title="Xoá tài khoản" />
-      <Card title="Xoá tài khoản và dữ liệu"><p style={{ marginBottom: 12 }}>Toàn bộ dữ liệu trên thiết bị này, kể cả khoá AI đã lưu và bản chụp để hoàn tác, sẽ bị xoá và không thể khôi phục.</p>
-        <button className="btn sm danger" disabled={busy} onClick={del}>Xoá vĩnh viễn</button>
+    <div className="page"><Back title="Xoá toàn bộ dữ liệu trên thiết bị" />
+      <Card>
+        <p style={{ marginBottom: 8 }}>Plan Cưới không có tài khoản. Mọi thứ chỉ nằm trên thiết bị này, nên thao tác dưới đây xoá dữ liệu trên máy, không xoá tài khoản nào.</p>
+        <p style={{ marginBottom: 4 }}><b>Sẽ bị xoá vĩnh viễn, không khôi phục được:</b></p>
+        <ul data-testid="wipe-list" style={{ margin: '0 0 8px 20px' }}>
+          <li>Toàn bộ kế hoạch cưới: thông tin cưới, việc cần làm, khách mời, ngân sách, nhà cung cấp, thiệp, nhật ký, lịch hẹn, tin nhắn với Hoa</li>
+          <li>Email, số điện thoại đã nhập ở trang này và các cài đặt khác của Plan Cưới</li>
+          <li>Bản nháp thông tin cưới chưa lưu</li>
+          <li>Bản chụp để hoàn tác lần nhập sao lưu gần nhất (nút Hoàn tác sẽ không dùng được nữa)</li>
+          <li>Khoá AI đã lưu (trên iPhone/iPad là khoá trong Keychain)</li>
+        </ul>
+        <p style={{ marginBottom: 12 }}><b>Không bị xoá:</b> các tệp sao lưu anh chị đã xuất ra (trong Tệp, Tải về hoặc nơi anh chị đã gửi). Nên xuất một bản sao lưu ở Của tôi › Sao lưu dữ liệu trước khi xoá.</p>
+        <button className="btn sm danger" disabled={busy} aria-busy={busy} onClick={del}>Xoá vĩnh viễn</button>
         {err && <p role="alert" data-testid="delete-error" style={{ marginTop: 8, color: 'var(--danger)' }}>{err}</p>}</Card>
     </div>
   )
@@ -168,6 +178,67 @@ export function Schedule() {
   )
 }
 
+// Nhà cung cấp do chính anh chị nhập (tên, liên hệ, giá đã hỏi được). Lưu trong kế hoạch (myVendors), có trong bản sao lưu.
+const MV_TYPES = EXPLORE_CATS.filter(([k]) => k !== 'all')
+const MV_EMPTY = { name: '', type: 'venue', contact: '', price: '', note: '' }
+function MyVendors({ cols }) {
+  const { s, set } = useStore()
+  const { toast } = useUi()
+  const list = Array.isArray(s.myVendors) ? s.myVendors : []
+  const [f, setF] = useState(MV_EMPTY)
+  const [editId, setEditId] = useState(null) // nhớ theo id, không theo vị trí trong danh sách
+  const [err, setErr] = useState('')
+  const field = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
+  const typeLabel = (k) => (MV_TYPES.find(([t]) => t === k) || [k, k])[1]
+  const cur = (p) => (Array.isArray(p.myVendors) ? p.myVendors : [])
+  const save = () => {
+    const v = { name: f.name.trim(), type: f.type, contact: f.contact.trim(), price: f.price.trim(), note: f.note.trim() }
+    if (!v.name) return setErr('Nhập tên nhà cung cấp.')
+    setErr('')
+    if (editId) {
+      set((p) => ({ myVendors: cur(p).map((x) => (x.id === editId ? { ...x, ...v } : x)) }))
+      toast('Đã lưu ' + v.name)
+    } else {
+      set((p) => ({ myVendors: [...cur(p), { id: 'mv-' + Date.now(), status: cols[0], ...v }] }))
+      toast('Đã thêm ' + v.name)
+    }
+    setF(MV_EMPTY); setEditId(null)
+  }
+  const edit = (x) => { setEditId(x.id); setErr(''); setF({ ...MV_EMPTY, ...x }) }
+  const remove = (x) => {
+    const i = list.findIndex((y) => y.id === x.id)
+    if (editId === x.id) { setEditId(null); setF(MV_EMPTY) }
+    set((p) => ({ myVendors: cur(p).filter((y) => y.id !== x.id) }))
+    toast('Đã xoá ' + x.name, { action: { label: 'Hoàn tác', run: () => set((p) => (cur(p).some((y) => y.id === x.id) ? {} : { myVendors: insertAt(cur(p), i, x) })) } })
+  }
+  return (
+    <section aria-label="Nhà cung cấp của tôi" data-testid="my-vendors">
+      <h2 style={{ fontSize: 20, margin: '8px 0' }}>Nhà cung cấp của tôi</h2>
+      <Card>
+        <p className="muted" style={{ marginBottom: 8 }}>Ghi lại nơi anh chị đã liên hệ, kèm giá họ báo. Chỉ lưu trên thiết bị này và trong bản sao lưu.</p>
+        <label className="field">Tên nhà cung cấp<input value={f.name} onChange={field('name')} /></label>
+        <label className="field">Loại<select value={f.type} onChange={field('type')}>{MV_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+        <label className="field">Liên hệ (số điện thoại, email, trang web)<input value={f.contact} onChange={field('contact')} /></label>
+        <label className="field">Giá đã báo<input value={f.price} onChange={field('price')} placeholder="Ví dụ: 6.500.000đ/bàn" /></label>
+        <label className="field">Ghi chú<input value={f.note} onChange={field('note')} /></label>
+        {err && <p role="alert" style={{ color: 'var(--danger)', marginBottom: 8 }}>{err}</p>}
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn sm" onClick={save}>{editId ? 'Lưu thay đổi' : 'Thêm nhà cung cấp'}</button>
+          {editId && <button className="btn sm secondary" onClick={() => { setEditId(null); setF(MV_EMPTY); setErr('') }}>Huỷ</button>}
+        </div>
+      </Card>
+      {list.length === 0 ? <Empty title="Chưa có nhà cung cấp của anh chị" text="Thêm ở form phía trên." /> :
+        <div className="card">{list.map((x) => (
+          <div key={x.id} className="row" data-testid="my-vendor" style={{ alignItems: 'flex-start', gap: 8 }}>
+            <span style={{ flex: 1, minWidth: 0 }}><b>{x.name}</b><br /><small className="muted">{[typeLabel(x.type), x.contact, x.price && 'Giá đã báo: ' + x.price, x.note].filter(Boolean).join(' · ')}</small></span>
+            <select aria-label={'Trạng thái ' + x.name} value={cols.includes(x.status) ? x.status : cols[0]} onChange={(e) => set((p) => ({ myVendors: cur(p).map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }))}>{cols.map((c) => <option key={c}>{c}</option>)}</select>
+            <button className="btn sm secondary" aria-label={'Sửa ' + x.name} onClick={() => edit(x)}>Sửa</button>
+            <button className="iconbtn" aria-label={'Xoá ' + x.name} onClick={() => remove(x)}><Trash2 size={18} aria-hidden="true" /></button>
+          </div>))}</div>}
+    </section>
+  )
+}
+
 export function Board() {
   const { s, set } = useStore()
   const COLS = ['Chưa chọn', 'Đang báo giá', 'Đã đặt lịch']
@@ -175,7 +246,9 @@ export function Board() {
   const items = VENDORS.filter((v) => s.favs.includes(v.id) || (s.quotes || []).some((q) => q.id === v.id))
   return (
     <div className="page"><Back title="Bảng nhà cung cấp" />
-      {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Yêu thích hoặc gửi báo giá để thêm vào bảng." /> :
+      <MyVendors cols={COLS} />
+      <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Từ danh sách tham khảo</h2>
+      {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Khám phá để đưa vào bảng." /> :
         <div className="vgrid">
           {COLS.map((c) => <Card key={c} title={c}>{items.filter((v) => (st[v.id] || ((s.quotes || []).some((q) => q.id === v.id) ? 'Đang báo giá' : 'Chưa chọn')) === c).map((v) =>
             <div key={v.id} className="row"><Link to={'/vendor/' + v.id}>{v.name}</Link>
@@ -208,8 +281,8 @@ export function Invitations() {
   const list = s.invites || []
   const create = (i) => { const id = Date.now(); set({ invites: [...list, { id, theme: i, groom: '', bride: '', date: s.weddingDate, place: '', msg: 'Trân trọng kính mời bạn đến dự lễ cưới của chúng tôi.' }] }); nav('/invitation/' + id + '/edit') }
   return (
-    <div className="page"><h1 className="ptitle">Thiệp cưới online</h1>
-      <p className="muted" style={{ marginBottom: 12 }}>Chọn mẫu để bắt đầu.</p>
+    <div className="page"><h1 className="ptitle">Thiệp cưới</h1>
+      <p className="muted" data-testid="invite-note" style={{ marginBottom: 12 }}>Chọn mẫu để bắt đầu. Thiệp chỉ xem được trên thiết bị này; Plan Cưới chưa tạo link gửi khách. Muốn gửi, anh chị chụp màn hình thiệp rồi gửi qua ứng dụng nhắn tin.</p>
       <div className="vgrid">{THEMES.map(([n, bg, fg], i) => <button key={n} className="card" style={{ background: bg, color: fg, cursor: 'pointer', textAlign: 'center' }} onClick={() => create(i)}><span className="sr-only">Tạo thiệp mẫu </span><b>{n}</b></button>)}</div>
       <h3 style={{ margin: '16px 0 8px' }}>Thiệp của tôi</h3>
       {list.length === 0 ? <Empty title="Chưa có thiệp" text="Chọn một mẫu ở trên." /> : list.map((x) => <div key={x.id} className="deal"><b style={{ flex: 1 }}>{x.groom || '...'} & {x.bride || '...'}</b><Link to={'/invitation/' + x.id + '/edit'} className="btn sm">Sửa</Link> <Link to={'/invitation/' + x.id + '/mobile'} className="btn sm">Xem</Link></div>)}
@@ -238,7 +311,7 @@ export function InvitationEdit() {
         <label className="field">Ngày cưới<input type="date" value={x.date} onChange={(e) => up({ date: e.target.value })} /></label>
         <label className="field">Lời mời<textarea rows="3" value={x.msg} onChange={(e) => up({ msg: e.target.value })} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10 }} /></label>
         <label className="field">Mẫu<select value={x.theme} onChange={(e) => up({ theme: +e.target.value })}>{THEMES.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select></label>
-        <Link to={'/invitation/' + x.id + '/rsvp'} className="btn sm">Phản hồi của khách</Link>
+        <Link to={'/invitation/' + x.id + '/rsvp'} className="btn sm">Ghi khách xác nhận</Link>
       </Card><InvCard x={x} /></div>
     </div>
   )
@@ -250,7 +323,8 @@ export function InvitationView() {
 export function Rsvp() {
   const { s, set } = useStore(); const [n, setN] = useState('')
   return (
-    <div className="page"><Back title="Phản hồi của khách" />
+    <div className="page"><Back title="Ghi khách xác nhận" />
+      <p className="muted" style={{ marginBottom: 12 }}>Khách không tự trả lời được qua Plan Cưới. Khi khách báo sẽ đến (qua điện thoại, tin nhắn), anh chị nhập tên ở đây.</p>
       <Card><div style={{ display: 'flex', gap: 8 }}><input className="field" style={{ margin: 0 }} aria-label="Tên khách xác nhận tham dự" placeholder="Tên khách xác nhận tham dự" value={n} onChange={(e) => setN(e.target.value)} />
         <button className="btn sm" onClick={() => { if (n) { set((p) => ({ guests: [...p.guests, { n, side: 'Chung', ok: true }] })); setN('') } }}>Thêm</button></div>
         <p className="muted" style={{ marginTop: 8 }}>{s.guests.filter((g) => g.ok).length} khách đã xác nhận · <Link to="/guests">Danh sách khách mời</Link></p></Card>

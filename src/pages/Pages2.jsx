@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Pencil, Trash2, Heart, Star } from 'lucide-react'
+import { Pencil, Trash2, Heart } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { VENDORS, EXPLORE_CATS } from '../data.js'
 import { PROVIDERS, loadAi, saveAi, testConnection } from '../ai.js'
@@ -123,7 +123,7 @@ export function Favorites() {
       {favs.length > 0
         ? favs.map((v) => (
           <div key={v.id} className="deal">
-            <Link to={'/vendor/' + v.id} style={{ flex: 1, minWidth: 0 }}><b>{v.name}</b><br /><small className="muted">{CAT_LABEL[v.type]} · {v.area} · <Star size={12} aria-hidden="true" /> {v.rating.toFixed(1).replace('.', ',')}</small></Link>
+            <Link to={'/vendor/' + v.id} style={{ flex: 1, minWidth: 0 }}><b>{v.name}</b><br /><small className="muted">{CAT_LABEL[v.type]} · {v.area}</small></Link>
             <button className="iconbtn" aria-label={'Bỏ yêu thích ' + v.name} onClick={() => remove(v)}><Heart size={18} fill="var(--brand)" stroke="var(--brand)" /></button>
           </div>))
         : <Empty title="Chưa có mục yêu thích" text="Nhấn nút tim ở trang Khám phá để lưu nhà cung cấp anh chị thích." to="/explore" cta="Khám phá nhà cung cấp" />}

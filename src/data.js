@@ -32,25 +32,30 @@ export const CATEGORIES = [
   ['Nhẫn cưới', '💍', 'jewelry'], ['Tuần trăng mật', '🏝️', 'honeymoon'],
 ]
 
+// Danh sách tham khảo, KHÔNG phải dữ liệu đã xác minh. Điểm đánh giá, số lượt đánh giá và giá trước đây không có nguồn
+// nên đã bị bỏ (2026-11-16); chỉ giữ tên, loại và khu vực ghi lại để người dùng tự tìm hiểu. Giữ nguyên id vì
+// yêu thích / so sánh / đã chọn / hỏi giá của người dùng tham chiếu tới id này.
+export const VENDOR_NOTE = 'Danh sách tham khảo, chưa được Plan Cưới xác minh. Plan Cưới không liên kết với các đơn vị này và không có giá hay đánh giá của họ. Tên, khu vực có thể đã thay đổi; anh chị tự liên hệ để hỏi giá và xem đánh giá.'
+
 export const VENDORS = [
-  { id: 1, type: 'venue', name: 'White Palace Phạm Văn Đồng', area: 'Gò Vấp, TP.HCM', rating: 4.8, reviews: 1203, price: '8.000.000đ/bàn', img: 1 },
-  { id: 2, type: 'venue', name: 'Riverside Palace', area: 'Quận 4, TP.HCM', rating: 4.9, reviews: 982, price: '7.500.000đ/bàn', img: 2 },
-  { id: 3, type: 'venue', name: 'Trống Đồng Palace', area: 'Bình Thạnh, TP.HCM', rating: 4.7, reviews: 855, price: '6.800.000đ/bàn', img: 3 },
-  { id: 4, type: 'venue', name: 'Gem Center', area: 'Quận 1, TP.HCM', rating: 4.9, reviews: 1410, price: '9.200.000đ/bàn', img: 4 },
-  { id: 5, type: 'venue', name: 'Capella Mansion', area: 'Hoàn Kiếm, Hà Nội', rating: 4.8, reviews: 640, price: '7.000.000đ/bàn', img: 5 },
-  { id: 6, type: 'venue', name: 'Sheraton Grand', area: 'Tây Hồ, Hà Nội', rating: 4.9, reviews: 521, price: '12.000.000đ/bàn', img: 6 },
-  { id: 7, type: 'studio', name: 'Nhẹn Studio - Phim Trường', area: 'Long An, Tây Ninh', rating: 5.0, reviews: 748, price: null, img: 7 },
-  { id: 8, type: 'studio', name: 'KIM Wedding Studio', area: 'Long Bình, Đồng Nai', rating: 5.0, reviews: 451, price: null, img: 8 },
-  { id: 9, type: 'studio', name: 'Chụp hình cưới đẹp Gia Lai', area: 'Diên Hồng, Gia Lai', rating: 5.0, reviews: 444, price: null, img: 9 },
-  { id: 10, type: 'studio', name: 'CaLey Wedding - chụp ảnh cưới', area: 'An Khánh, Hà Nội', rating: 5.0, reviews: 267, price: null, img: 10 },
-  { id: 11, type: 'studio', name: 'Sago Wedding', area: 'Đức Nhuận, TP.HCM', rating: 4.9, reviews: 717, price: null, img: 11 },
-  { id: 12, type: 'studio', name: 'Sam Wedding - chụp ảnh cưới', area: 'Đông Hòa, TP.HCM', rating: 4.9, reviews: 466, price: null, img: 12 },
-  { id: 13, type: 'dress', name: 'Áo Cưới Đẹp Tân Phú', area: 'Tân Phú, TP.HCM', rating: 4.9, reviews: 320, price: null, img: 3 },
-  { id: 14, type: 'dress', name: 'Lilly Bridal', area: 'Cầu Giấy, Hà Nội', rating: 4.8, reviews: 210, price: null, img: 5 },
-  { id: 15, type: 'makeup', name: 'Hana Makeup', area: 'Quận 3, TP.HCM', rating: 4.9, reviews: 188, price: null, img: 1 },
-  { id: 16, type: 'jewelry', name: 'Tiệm Vàng Kim Ngân', area: 'Quận 5, TP.HCM', rating: 4.7, reviews: 95, price: null, img: 2 },
-  { id: 17, type: 'honeymoon', name: 'Du lịch Phú Quốc 4N3Đ', area: 'Phú Quốc, Kiên Giang', rating: 4.8, reviews: 140, price: '12.000.000đ/cặp', img: 4 },
-  { id: 18, type: 'vest', name: 'Vest Men Studio', area: 'Quận 10, TP.HCM', rating: 4.8, reviews: 120, price: null, img: 6 },
+  { id: 1, type: 'venue', name: 'White Palace Phạm Văn Đồng', area: 'Gò Vấp, TP.HCM', img: 1 },
+  { id: 2, type: 'venue', name: 'Riverside Palace', area: 'Quận 4, TP.HCM', img: 2 },
+  { id: 3, type: 'venue', name: 'Trống Đồng Palace', area: 'Bình Thạnh, TP.HCM', img: 3 },
+  { id: 4, type: 'venue', name: 'Gem Center', area: 'Quận 1, TP.HCM', img: 4 },
+  { id: 5, type: 'venue', name: 'Capella Mansion', area: 'Hoàn Kiếm, Hà Nội', img: 5 },
+  { id: 6, type: 'venue', name: 'Sheraton Grand', area: 'Tây Hồ, Hà Nội', img: 6 },
+  { id: 7, type: 'studio', name: 'Nhẹn Studio - Phim Trường', area: 'Long An, Tây Ninh', img: 7 },
+  { id: 8, type: 'studio', name: 'KIM Wedding Studio', area: 'Long Bình, Đồng Nai', img: 8 },
+  { id: 9, type: 'studio', name: 'Chụp hình cưới đẹp Gia Lai', area: 'Diên Hồng, Gia Lai', img: 9 },
+  { id: 10, type: 'studio', name: 'CaLey Wedding - chụp ảnh cưới', area: 'An Khánh, Hà Nội', img: 10 },
+  { id: 11, type: 'studio', name: 'Sago Wedding', area: 'Đức Nhuận, TP.HCM', img: 11 },
+  { id: 12, type: 'studio', name: 'Sam Wedding - chụp ảnh cưới', area: 'Đông Hòa, TP.HCM', img: 12 },
+  { id: 13, type: 'dress', name: 'Áo Cưới Đẹp Tân Phú', area: 'Tân Phú, TP.HCM', img: 3 },
+  { id: 14, type: 'dress', name: 'Lilly Bridal', area: 'Cầu Giấy, Hà Nội', img: 5 },
+  { id: 15, type: 'makeup', name: 'Hana Makeup', area: 'Quận 3, TP.HCM', img: 1 },
+  { id: 16, type: 'jewelry', name: 'Tiệm Vàng Kim Ngân', area: 'Quận 5, TP.HCM', img: 2 },
+  { id: 17, type: 'honeymoon', name: 'Du lịch Phú Quốc 4N3Đ', area: 'Phú Quốc, Kiên Giang', img: 4 },
+  { id: 18, type: 'vest', name: 'Vest Men Studio', area: 'Quận 10, TP.HCM', img: 6 },
 ]
 
 export const TIPS = [

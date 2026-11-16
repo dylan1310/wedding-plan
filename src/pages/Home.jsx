@@ -9,7 +9,7 @@ const TOOLS = [
   ['/guests', 'Khách mời', 'Danh sách hai bên và xác nhận tham dự', Users],
   ['/budget', 'Ngân sách', 'Dự kiến và thực chi theo hạng mục', Wallet],
   ['/schedule', 'Lịch trình ngày cưới', 'Mốc giờ trong ngày cưới', CalendarClock],
-  ['/thiep-cuoi', 'Thiệp cưới online', 'Tạo thiệp và trang xác nhận', Mail],
+  ['/thiep-cuoi', 'Thiệp cưới', 'Làm thiệp, ghi khách xác nhận', Mail],
   ['/couple-diary', 'Nhật ký chung', 'Ghi lại hành trình của hai người', NotebookPen],
   ['/couple-vote', 'Bình chọn', 'Cùng chọn khi còn phân vân', Vote],
   ['/documents', 'Tài liệu', 'Báo cáo ngân sách, kịch bản, mẫu tin nhắn', FileText],

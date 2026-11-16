@@ -180,7 +180,7 @@ export default function Prep() {
         </div>
         <h3 style={{ fontSize: 17 }}>Công cụ chuẩn bị</h3>
         <p style={{ color: 'var(--mut)', marginBottom: 8 }}>Thiệp cưới, danh sách khách, nhật ký đôi, bình chọn</p>
-        {[['Thiệp cưới online', 'Tạo thiệp và trang xác nhận tham dự', '/thiep-cuoi'], ['Danh sách khách', 'Khách nhà trai, nhà gái và số người dự', '/guests'],
+        {[['Thiệp cưới', 'Làm thiệp xem trên máy, ghi khách xác nhận', '/thiep-cuoi'], ['Danh sách khách', 'Khách nhà trai, nhà gái và số người dự', '/guests'],
           ['Nhật ký đôi', 'Nhật ký chuẩn bị cưới của hai người', '/couple-diary'], ['Bình chọn', 'Hai người cùng chọn khi còn phân vân', '/couple-vote']].map(([t, d, to]) => (
           <Link key={t} to={to} className="row"><span className="grow"><b>{t}</b><br /><span style={{ fontWeight: 400, color: 'var(--mut)', fontSize: 13 }}>{d}</span></span><ChevronRight size={16} aria-hidden="true" /></Link>
         ))}

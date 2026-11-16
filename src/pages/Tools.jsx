@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trash2, Plus, Users, Pencil, ChevronRight } from 'lucide-react'
 import { useStore } from '../store.jsx'
-import { BUDGET_ITEMS, VENDORS, fmt } from '../data.js'
+import { BUDGET_ITEMS, VENDORS, EXPLORE_CATS, fmt } from '../data.js'
 import { useUi, EmptyState } from '../ui.jsx'
 import { tapLight } from '../platform/native.js'
 import { guestName, removeAt, insertAt } from '../plan.js'
@@ -87,7 +87,7 @@ export function Guests() {
           <button aria-label="Thêm"><Plus size={18} /></button>
         </form>
         {s.guests.length === 0
-          ? <EmptyState icon={Users} title="Chưa có khách mời">Thêm tên khách ở ô phía trên. Khách xác nhận qua trang thiệp cũng hiện ở đây.</EmptyState>
+          ? <EmptyState icon={Users} title="Chưa có khách mời">Thêm tên khách ở ô phía trên. Khách anh chị ghi ở mục Ghi khách xác nhận (trong Thiệp cưới) cũng hiện ở đây.</EmptyState>
           : <>
             <div className="guest-filters" role="search" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
               <input type="search" aria-label="Tìm khách theo tên" placeholder="Tìm khách theo tên" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 160px', minWidth: 0 }} />
@@ -121,6 +121,7 @@ export function Guests() {
   )
 }
 
+const TYPE_LABEL = Object.fromEntries(EXPLORE_CATS.map(([k, l]) => [k, l]))
 export function Compare() {
   const { s } = useStore()
   const list = VENDORS.filter((v) => s.compare.includes(v.id))
@@ -132,7 +133,7 @@ export function Compare() {
           <table className="tbl">
             <thead><tr><th></th>{list.map((v) => <th key={v.id}>{v.name}</th>)}</tr></thead>
             <tbody>
-              {[['Loại', (v) => (v.type === 'venue' ? 'Nhà hàng' : 'Studio')], ['Khu vực', (v) => v.area], ['Đánh giá', (v) => `${v.rating}★ (${v.reviews})`], ['Giá', (v) => v.price || 'Liên hệ']].map(([l, f]) => (
+              {[['Loại', (v) => TYPE_LABEL[v.type] || v.type], ['Khu vực', (v) => v.area], ['Giá, đánh giá', () => 'Chưa có, anh chị tự hỏi']].map(([l, f]) => (
                 <tr key={l}><td><b>{l}</b></td>{list.map((v) => <td key={v.id}>{f(v)}</td>)}</tr>
               ))}
             </tbody>
