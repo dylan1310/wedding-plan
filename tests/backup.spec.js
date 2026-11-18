@@ -112,6 +112,29 @@ test.describe('backup / restore', () => {
     expect(st.favs).toEqual(expect.arrayContaining([1, 2, 3]))
   })
 
+  // Backup Merge P1 (2026-11-16): lịch hẹn, thiệp, trạng thái NCC, bài đã lưu, thẻ, sở thích trong tệp không bị bỏ
+  // khi máy đã có dữ liệu; mục trùng id khác nội dung được giữ cả hai và người dùng được báo trước khi tải lại.
+  test('merge adds incoming schedule/invites/vstatus/bookmarks/tags/taste and reports same-id conflicts', async ({ page }) => {
+    const dev = { ...populated, schedule: [{ id: 1, t: 'TEST-Trên máy', d: '2027-01-10T09:00' }], invites: [{ id: 11, theme: 'TEST-Hoa' }], vstatus: { 1: 'Đã đặt lịch' }, bookmarks: [1], tags: ['TEST-Thẻ máy'], taste: { q1: 'TEST-Máy' } }
+    const inc = { ...other, schedule: [{ id: 1, t: 'TEST-Trong tệp', d: '2027-01-11T09:00' }, { id: 2, t: 'TEST-Mới', d: '2027-02-01T08:00' }], invites: [{ id: 12, theme: 'TEST-Lá' }], vstatus: { 1: 'Chưa chọn', 2: 'Đang báo giá' }, bookmarks: [2], tags: ['TEST-Thẻ tệp'], taste: { q2: 'TEST-Tệp' } }
+    await seed(page, dev)
+    await upload(page, backupText(inc))
+    let alert = ''
+    page.once('dialog', (d) => { alert = d.message(); d.accept() })
+    await page.getByRole('button', { name: 'Gộp vào dữ liệu hiện tại' }).click()
+    await expect.poll(async () => (await readState(page)).schedule?.length, { timeout: 8000 }).toBe(3)
+    expect(alert).toContain('lịch hẹn trùng mã nhưng khác nội dung')
+    expect(alert).toContain('trạng thái nhà cung cấp')
+    const st = await readState(page)
+    expect(st.schedule.map((x) => x.t)).toEqual(['TEST-Trên máy', 'TEST-Trong tệp', 'TEST-Mới'])
+    expect(new Set(st.schedule.map((x) => x.id)).size).toBe(3)
+    expect(st.invites.map((x) => x.id)).toEqual([11, 12])
+    expect(st.vstatus).toEqual({ 1: 'Đã đặt lịch', 2: 'Đang báo giá' })
+    expect(st.bookmarks).toEqual([1, 2]); expect(st.tags).toEqual(['TEST-Thẻ máy', 'TEST-Thẻ tệp']); expect(st.taste).toEqual({ q1: 'TEST-Máy', q2: 'TEST-Tệp' })
+    await page.goto('/schedule')
+    for (const t of ['TEST-Trên máy', 'TEST-Trong tệp', 'TEST-Mới']) await expect(page.getByText(t)).toBeVisible()
+  })
+
   test('AI keys survive import', async ({ page }) => {
     await seed(page, populated)
     await page.evaluate(() => localStorage.setItem('pc-ai', JSON.stringify({ keys: { openai: 'sk-KEEP' } })))

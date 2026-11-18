@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { applyBackup, wipeAllData, downloadBackup, hasPrevious, importInterrupted, lastExport, mergeState, parseBackup, summarize, undoImport } from '../backup.js'
+import { applyBackup, wipeAllData, downloadBackup, hasPrevious, importInterrupted, lastExport, describeConflicts, parseBackup, summarize, undoImport } from '../backup.js'
 import { useStore } from '../store.jsx'
 import { flushStorage } from '../storage.js'
 import { isNative } from '../platform/share.js'
@@ -30,6 +30,8 @@ export default function BackupCard() {
     const r = applyBackup(parsed, mode)
     if (!r.ok) return bad(r.error)
     if (!(await flushStorage())) return bad('Bộ nhớ thiết bị báo lỗi khi ghi dữ liệu nhập. Bấm "Hoàn tác lần nhập gần nhất" rồi thử lại.')
+    // Gộp có mục trùng: báo rõ đã giữ gì trước khi tải lại (không âm thầm bỏ dữ liệu). Hoàn tác vẫn dùng được.
+    if (r.conflicts?.length) window.alert('Đã gộp dữ liệu. ' + describeConflicts(r.conflicts) + ' Có thể hoàn tác bằng nút "Hoàn tác lần nhập gần nhất".')
     ok('Đã nhập dữ liệu. Đang tải lại…'); setTimeout(() => location.reload(), 600)
   }
   const undo = async () => {
@@ -76,7 +78,7 @@ export default function BackupCard() {
           {hasData && <>
             <h4 style={{ marginTop: 8 }}>Hiện tại trên thiết bị</h4>
             <table className="tbl"><tbody>{summarize(s).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table>
-            <p className="muted" style={{ margin: '8px 0' }}>Gộp: giữ dữ liệu hiện có, thêm phần mới ({Object.keys(mergeState(s, parsed.state)).length ? 'khách, việc, yêu thích được hợp nhất' : ''}). Thay thế: ghi đè toàn bộ.</p>
+            <p className="muted" style={{ margin: '8px 0' }}>Gộp: giữ dữ liệu hiện có, thêm phần mới (khách, việc, lịch hẹn, thiệp, nhà cung cấp, yêu thích…); mục trùng mã nhưng khác nội dung được giữ cả hai bản. Thay thế: ghi đè toàn bộ.</p>
           </>}
           <div className="chips">
             {hasData && <button className="btn sm" onClick={() => apply('merge')}>Gộp vào dữ liệu hiện tại</button>}

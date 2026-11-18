@@ -105,7 +105,7 @@ New "Nhà cung cấp của tôi" section at the top of Bảng nhà cung cấp (`
 - Fields: name (required, error shown inline), type, contact, quoted price ("Giá đã báo"), note.
 - Status per vendor (Chưa chọn / Đang báo giá / Đã đặt lịch), edit, delete with a Hoàn tác toast that puts the item back where it was.
 - Stored in the plan state as `myVendors`, so it persists, is exported in backups and is wiped by the full delete.
-- Backup (`src/backup.js`): `parseBackup` rejects a non-array `myVendors`; merge keeps both lists and the copy on the device wins when ids clash. Backup version stays 1; AI keys are still never exported.
+- Backup (`src/backup.js`): `parseBackup` rejects a non-array `myVendors`; merge keeps both lists. (Superseded by the Backup Merge fix, section 11: a same-id vendor with different content is now kept as a second copy instead of being dropped.) Backup version stays 1; AI keys are still never exported.
 
 ### Tests
 
@@ -166,7 +166,7 @@ No test was deleted or weakened. One assertion in the new spec was corrected whi
 ## 8. Known limitations and remaining issues
 
 **P1**
-- **Merge import drops some incoming data** (found in this task, not fixed). `mergeState` starts from `{...incoming, ...current}` and only merges a fixed list of fields. For `schedule`, `invites`, `vstatus`, `bookmarks`, `tags` and `taste`, if the device already has any value, the backup's value is dropped entirely. Reproduced with a script: device schedule `[07:00 Trang điểm]` + backup schedule `[08:00 Rước dâu]` → merged keeps only 07:00; same for invites and vstatus. Replace import is not affected, and a device with no such data keeps the backup's. Proposed fix: merge these fields like the others (arrays by `uniq` or id, maps by key with the device winning), with unit tests. It is in data-safety code outside this brief, so it needs approval.
+- **Merge import drops some incoming data**: FIXED in the follow-up task, see section 11 (uncommitted). Original finding: `mergeState` starts from `{...incoming, ...current}` and only merges a fixed list of fields. For `schedule`, `invites`, `vstatus`, `bookmarks`, `tags` and `taste`, if the device already has any value, the backup's value is dropped entirely. Reproduced with a script: device schedule `[07:00 Trang điểm]` + backup schedule `[08:00 Rước dâu]` → merged keeps only 07:00; same for invites and vstatus. Replace import is not affected, and a device with no such data keeps the backup's. Proposed fix: merge these fields like the others (arrays by `uniq` or id, maps by key with the device winning), with unit tests. It is in data-safety code outside this brief, so it needs approval.
 - Physical-device checks (section 9).
 
 **P2**
@@ -182,7 +182,9 @@ All iOS results are from the iPhone 17 simulator. Not verified on a real iPhone 
 
 ## 10. Git
 
-HEAD is still `8fd02f2`. Working tree at the end of the task:
+The work in sections 1–9 was committed with owner approval as `05ad3b0` ("fix: improve wedding data integrity and local vendor management", parent `8fd02f2`, 15 files). Not pushed (no remote), not deployed. The Backup Merge fix in section 11 is **not committed**.
+
+Working tree at the end of the original task (before `05ad3b0`), for the record:
 
 ```
  M docs/ios/APP_COMPLETION_REPORT.md      (before this task)
@@ -206,3 +208,64 @@ HEAD is still `8fd02f2`. Working tree at the end of the task:
 ```
 
 Nothing was committed, pushed, deployed or uploaded to TestFlight.
+
+## 11. Backup Merge P1 (follow-up task, 2026-11-16)
+
+Status: **fixed in the working tree, not committed** (commit needs separate approval).
+
+### Root cause
+
+`mergeState` built its result as `{ ...incoming, ...device }` and then merged only a fixed list of fields. Every other field took the device's value whole whenever the device had one. So `schedule`, `invites`, `vstatus`, `bookmarks`, `tags` and `taste` from the backup were dropped as soon as the device had any value for that field, and the import still reported success. A device without the field kept the backup's. Replace mode was not affected. The same pattern made `myVendors` drop a backup vendor whose id matched one on the device.
+
+Contributing gap: `parseBackup` did not check the type of these fields, so a backup with, for example, `invites: "x"` or a schedule entry without a date was accepted and could break a page after import.
+
+### Semantics (now implemented)
+
+| Group | Shape | Merge rule | Same id / key, different content |
+|---|---|---|---|
+| `schedule` (lịch hẹn) | list of `{ id, t, d }` | union by `id` | keep the device item **and** the backup item; the backup item gets a fresh id of the same type (number → next free number, string → `id-2`, `id-3`…); reported to the user |
+| `invites` (thiệp) | list of `{ id, theme, groom, bride, date, place, msg }` | union by `id` | as above |
+| `myVendors` | list of `{ id, name, type, … }` | union by `id` | as above (changed from "device wins") |
+| `bookmarks` | list of post ids | set union, device order first | n/a |
+| `tags` | list of strings | set union, device order first | n/a |
+| `vstatus` | vendor id → status | add keys missing on the device | device value kept, backup value not used; reported to the user |
+| `taste` | question → answer | add keys missing on the device | as `vstatus` |
+
+Other rules:
+
+- Same id and identical content: kept once. Items without an id are de-duplicated by content.
+- Fresh ids never collide with any id on the device or anywhere in the backup.
+- Empty arrays, empty objects, `null` or a missing field in the backup add nothing and remove nothing. `null` on the device and data in the backup: the backup's data is stored.
+- Repeated import of the same file changes nothing after the first time, including items that conflicted (the earlier copy is recognised).
+- Maps keep the device value on conflict because a status or quiz answer is one value: keeping both is not possible. This is not silent: after a merge with conflicts, a dialog lists, per group, how many items were kept twice or which device values were kept, before the page reloads. Undo ("Hoàn tác lần nhập gần nhất") stays available.
+- Unchanged: Replace mode, backup `version: 1`, AI keys never exported or imported, undo snapshot written before any data, rollback in `catch`, interrupted-import flag, the draft cleanup after a successful import. Success is still shown only after `flushStorage()` confirms the write.
+- Not changed (limitation): single-value fields (`name`, `partnerName`, `weddingDate`, `region`, `budget`) keep the device value when it is set; `region` defaults to `TP.HCM`, so a backup's region is never taken in Merge. Other lists (`guests`, `votes`, `diary`, `posts`, …) keep the older content-based de-duplication: an item edited on one side appears twice rather than being lost.
+
+Validation added to `parseBackup` (missing or `null` = no data; otherwise must have the right type or the whole file is rejected before anything is written): `schedule`, `invites`, `myVendors` must be lists of objects, `schedule` entries need a `d` string; `bookmarks`, `tags` lists of strings or numbers; `vstatus`, `taste` objects. `myVendors: null` is now accepted like the other groups (it was rejected before).
+
+### Files
+
+- `src/backup.js`: `mergeStateReport` (new; returns `{ state, conflicts }`), `mergeState` (now a wrapper, same signature), `describeConflicts`, `RECORD_LISTS` / `VALUE_LISTS` / `VALUE_MAPS`, validation, `applyBackup` returns `{ ok: true, conflicts }`.
+- `src/pages/Backup.jsx`: shows the conflict dialog after a successful merge; preview text now says what Merge does. No layout change.
+- `tests/unit/backupmerge.unit.mjs`: new, 19 tests. `package.json` `test:unit` now includes it.
+- `tests/unit/backup.unit.mjs`: the vendor merge test now expects both copies (`['TEST-Trên máy', 'TEST-Trong tệp', 'TEST-Mới']`, ids `mv-1`, `mv-1-2`, `mv-2`). This is the deliberate semantics change above, not a weaker assertion: the old expectation encoded the data loss.
+- `tests/backup.spec.js`: 1 new Playwright test (UI merge with conflicts; checks stored data, the dialog text and the Lịch trình page after reload).
+
+### Tests (all assert the stored data read back from storage)
+
+Each of the 12 brief cases is covered for every affected group: empty destination; populated destination + populated backup with different ids; same id identical; same id different (lists keep both, maps keep device + report); fresh id never collides with a later backup id; empty arrays and `null` both ways; missing optional fields and missing groups; wrong types rejected with storage untouched; repeated import ×3 byte-identical; legacy v1 without `schemaVersion`; Replace overwrites every group, removes side keys absent from the file, and is undoable; Merge keeps device side keys (theme); write failure on the state key and on the undo snapshot leaves storage unchanged and returns `ok: false`; Merge undo restores exact bytes; no AI key through import, merge or export; preview equals the stored result.
+
+Found while testing: (1) `myVendors: null` was rejected; (2) the first fresh-id version could reuse an id that a later backup item already had. The Playwright test caught (2); both are fixed and have unit tests.
+
+### Results
+
+| Check | Result | Evidence |
+|---|---|---|
+| Focused unit (`backup` + `backupmerge`) | PASS 35/35 | console |
+| Full unit | PASS 97/97, 0 skipped | `B-unit.log` |
+| Lint | PASS 0 errors, 12 warnings (baseline) | `B-lint.log` |
+| Relevant Playwright (backup, integrity, datasafety), before the id fix | 38 passed, 1 failed (the new test; real defect, fixed) | `B-pw-relevant.log` |
+| Full Playwright (includes production build) | PASS 291/291 | `B-pw-full.log` |
+| Build, `cap copy`, iOS P0 (Simulator) | PASS: build exit 0, cap copy exit 0, iOS P0 16 passed / 3 skipped / 0 failed + wipe 1/1 | `B-build.log`, `B-capcopy.log`, `B-ios-p0.log` |
+
+No native code or storage layer changed (`storage.js`, `lifecycle.js` untouched). Import through the iOS file picker is not covered by XCUITest; the merge logic is plain JavaScript and runs the same in the WebView.

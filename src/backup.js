@@ -86,8 +86,15 @@ export function parseBackup(text, size = text?.length || 0) {
   let state
   try { state = JSON.parse(data[STATE_KEY]) } catch { return { error: 'Dữ liệu kế hoạch bị hỏng.' } }
   if (!state || typeof state !== 'object' || Array.isArray(state)) return { error: 'Dữ liệu kế hoạch bị hỏng.' }
-  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'chat', 'quotes', 'comms', 'votes', 'diary', 'posts', 'myVendors']) if (k in state && !Array.isArray(state[k])) return { error: `Trường "${k}" phải là danh sách.` }
+  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'chat', 'quotes', 'comms', 'votes', 'diary', 'posts']) if (k in state && !Array.isArray(state[k])) return { error: `Trường "${k}" phải là danh sách.` }
   for (const k of ['done', 'picks', 'spent']) if (k in state && (state[k] === null || typeof state[k] !== 'object' || Array.isArray(state[k]))) return { error: `Trường "${k}" không hợp lệ.` }
+  // Các nhóm tuỳ chọn (không có trong initialState): thiếu hoặc null = không có dữ liệu; có thì phải đúng kiểu,
+  // để bước gộp không phải đoán và các trang không bị trắng.
+  for (const k of RECORD_LISTS) if (state[k] != null && (!Array.isArray(state[k]) || !state[k].every(isObj))) return { error: `Trường "${k}" phải là danh sách các mục.` }
+  for (const k of VALUE_LISTS) if (state[k] != null && (!Array.isArray(state[k]) || !state[k].every((x) => typeof x === 'string' || typeof x === 'number'))) return { error: `Trường "${k}" phải là danh sách.` }
+  for (const k of VALUE_MAPS) if (state[k] != null && !isObj(state[k])) return { error: `Trường "${k}" không hợp lệ.` }
+  // Trang Lịch hẹn sắp xếp theo ngày (d): mục thiếu ngày sẽ làm trang lỗi.
+  if (Array.isArray(state.schedule) && !state.schedule.every((x) => typeof x.d === 'string')) return { error: 'Lịch hẹn trong bản sao lưu thiếu ngày.' }
   if ('budget' in state && typeof state.budget !== 'number') return { error: 'Ngân sách phải là số.' }
   if (Number(state.schemaVersion) > SCHEMA_VERSION) return { error: `Dữ liệu trong bản sao lưu thuộc phiên bản ${state.schemaVersion}, mới hơn phiên bản ứng dụng hỗ trợ (${SCHEMA_VERSION}). Hãy cập nhật ứng dụng.` }
   state = migrateState(state).state // bản sao lưu cũ được nâng cấp lên lược đồ hiện tại (chỉ thêm trường)
@@ -96,21 +103,76 @@ export function parseBackup(text, size = text?.length || 0) {
 }
 
 const uniq = (a, b) => { const seen = new Set(a.map((x) => JSON.stringify(x))); return [...a, ...b.filter((x) => !seen.has(JSON.stringify(x)))] }
-// Gộp: giữ dữ liệu hiện có, thêm phần mới; trường đơn lẻ ưu tiên dữ liệu hiện có nếu đã có giá trị.
-export function mergeState(cur, inc) {
-  const out = { ...inc, ...cur }
-  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'quotes', 'comms', 'votes', 'diary', 'posts', 'memory']) out[k] = uniq(cur[k] || [], inc[k] || [])
-  // Nhà cung cấp tự nhập (2026-11-16): gộp theo id, bản trên máy được ưu tiên khi trùng id.
-  if (Array.isArray(cur.myVendors) || Array.isArray(inc.myVendors)) {
-    const mine = Array.isArray(cur.myVendors) ? cur.myVendors : []
-    const ids = new Set(mine.map((x) => x && x.id))
-    out.myVendors = [...mine, ...(Array.isArray(inc.myVendors) ? inc.myVendors : []).filter((x) => !(x && ids.has(x.id)))]
+const arr = (x) => (Array.isArray(x) ? x : [])
+const map = (x) => (isObj(x) ? x : {})
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+
+// Danh sách các mục có id (lịch hẹn, thiệp, nhà cung cấp tự nhập): gộp theo id.
+// - id chỉ có ở một bên: giữ.  - trùng id, cùng nội dung: giữ một bản.
+// - trùng id, khác nội dung: giữ bản trên máy VÀ thêm bản trong tệp với id mới (không bên nào bị mất), ghi nhận xung đột.
+// - mục không có id: bỏ trùng theo nội dung.
+function mergeRecords(cur, inc, onConflict) {
+  const out = [...cur]
+  const byId = new Map(cur.filter((x) => x?.id != null).map((x) => [String(x.id), x]))
+  // id đã dùng ở cả hai bên: id mới cấp cho bản xung đột không được trùng mục nào, kể cả mục trong tệp xử lý sau.
+  const used = new Set([...byId.keys(), ...inc.filter((x) => x.id != null).map((x) => String(x.id))])
+  const seen = new Set(cur.map((x) => JSON.stringify(x)))
+  const freshId = (id) => {
+    if (typeof id === 'number') { let n = Math.max(id, ...[...used].map(Number).filter(Number.isFinite)) + 1; while (used.has(String(n))) n++; return n }
+    let i = 2; while (used.has(`${id}-${i}`)) i++; return `${id}-${i}`
   }
+  for (const x of inc) {
+    if (x.id == null) { const j = JSON.stringify(x); if (!seen.has(j)) { out.push(x); seen.add(j) }; continue }
+    const mine = byId.get(String(x.id))
+    if (!mine) { out.push(x); byId.set(String(x.id), x); used.add(String(x.id)); continue }
+    if (same(mine, x)) continue
+    // Lần nhập lặp lại: bản trong tệp đã được thêm trước đó với id mới thì không thêm nữa.
+    if (out.some((y) => y !== mine && same({ ...y, id: x.id }, x))) continue
+    const id = freshId(x.id); used.add(String(id))
+    out.push({ ...x, id }); onConflict(x.id)
+  }
+  return out
+}
+// Bảng khoá → giá trị (trạng thái nhà cung cấp, sở thích): thêm khoá chưa có; trùng khoá khác giá trị thì giữ giá trị trên máy và ghi nhận.
+function mergeMap(cur, inc, onConflict) {
+  const out = { ...cur }
+  for (const [k, v] of Object.entries(inc)) {
+    if (!(k in out) || out[k] == null || out[k] === '') out[k] = v
+    else if (!same(out[k], v)) onConflict(k)
+  }
+  return out
+}
+
+export const RECORD_LISTS = ['schedule', 'invites', 'myVendors']
+export const VALUE_LISTS = ['bookmarks', 'tags']
+export const VALUE_MAPS = ['vstatus', 'taste']
+const GROUP_LABEL = { schedule: 'lịch hẹn', invites: 'thiệp cưới', myVendors: 'nhà cung cấp của tôi', vstatus: 'trạng thái nhà cung cấp', taste: 'sở thích' }
+
+// Gộp, có báo cáo xung đột. Trả về { state, conflicts: [{ group, label, kept, keys }] }.
+// kept = 'both' (đã giữ cả hai bản) | 'device' (giữ giá trị trên máy, giá trị trong tệp không được dùng).
+export function mergeStateReport(cur, inc) {
+  cur = map(cur); inc = map(inc)
+  const out = { ...inc, ...cur }
+  const conflicts = []
+  const note = (group, kept) => { const c = { group, label: GROUP_LABEL[group], kept, keys: [] }; conflicts.push(c); return (k) => c.keys.push(k) }
+  for (const k of ['guests', 'extraTasks', 'favs', 'compare', 'quotes', 'comms', 'votes', 'diary', 'posts', 'memory']) out[k] = uniq(cur[k] || [], inc[k] || [])
+  for (const k of RECORD_LISTS) if (Array.isArray(cur[k]) || Array.isArray(inc[k])) out[k] = mergeRecords(arr(cur[k]), arr(inc[k]).filter(isObj), note(k, 'both'))
+  for (const k of VALUE_LISTS) if (Array.isArray(cur[k]) || Array.isArray(inc[k])) out[k] = [...new Set([...arr(cur[k]), ...arr(inc[k])])]
+  for (const k of VALUE_MAPS) if (isObj(cur[k]) || isObj(inc[k])) out[k] = mergeMap(map(cur[k]), map(inc[k]), note(k, 'device'))
   for (const k of ['done', 'picks', 'spent']) out[k] = { ...(inc[k] || {}), ...(cur[k] || {}) }
   for (const k of ['name', 'partnerName', 'weddingDate', 'region']) out[k] = cur[k] || inc[k] || ''
   out.budget = cur.budget || inc.budget || 0
   out.chat = cur.chat?.length ? cur.chat : inc.chat || []
-  return out
+  return { state: out, conflicts: conflicts.filter((c) => c.keys.length) }
+}
+// Gộp: giữ dữ liệu hiện có, thêm phần mới; trường đơn lẻ ưu tiên dữ liệu hiện có nếu đã có giá trị.
+export const mergeState = (cur, inc) => mergeStateReport(cur, inc).state
+
+// Câu báo cho người dùng về các mục trùng (rỗng nếu không có).
+export function describeConflicts(conflicts = []) {
+  return conflicts.map((c) => c.kept === 'both'
+    ? `${c.keys.length} ${c.label} trùng mã nhưng khác nội dung: đã giữ cả bản trên máy và bản trong tệp.`
+    : `${c.keys.length} ${c.label} khác nhau: đã giữ giá trị trên máy, bỏ qua giá trị trong tệp.`).join(' ')
 }
 
 // Áp dụng. Lưu bản chụp dữ liệu cũ để hoàn tác; nếu ghi lỗi giữa chừng thì khôi phục.
@@ -118,9 +180,12 @@ export function applyBackup(parsed, mode = 'replace') {
   const before = {}
   for (const k of DATA_KEYS) { const v = get(k); if (v !== null) before[k] = v }
   const next = { ...parsed.data }
+  let conflicts = []
   if (mode === 'merge') {
     let cur = {}; try { cur = JSON.parse(before[STATE_KEY] || '{}') } catch { /* ignore */ }
-    next[STATE_KEY] = JSON.stringify(mergeState(cur, parsed.state))
+    const m = mergeStateReport(cur, parsed.state)
+    conflicts = m.conflicts
+    next[STATE_KEY] = JSON.stringify(m.state)
     for (const k of DATA_KEYS) if (k !== STATE_KEY && before[k] !== undefined) next[k] = before[k]
   }
   try {
@@ -128,7 +193,7 @@ export function applyBackup(parsed, mode = 'replace') {
     writeRaw(PENDING_KEY, new Date().toISOString())
     for (const k of DATA_KEYS) { if (k in next) { if (!writeRaw(k, next[k])) throw new Error('ghi thất bại') } else if (mode === 'replace') removeRaw(k) }
     removeRaw(PENDING_KEY)
-    return { ok: true }
+    return { ok: true, conflicts }
   } catch (e) {
     for (const k of DATA_KEYS) { if (k in before) writeRaw(k, before[k]); else removeRaw(k) }
     removeRaw(PENDING_KEY)

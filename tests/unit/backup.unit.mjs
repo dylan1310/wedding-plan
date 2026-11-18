@@ -64,10 +64,14 @@ test('myVendors round-trips through export and import', () => {
   assert.ok(!r.error, r.error)
   assert.deepEqual(r.state.myVendors, mv)
 })
-test('merge keeps both vendor lists; the device copy wins on the same id', () => {
+// Đổi ngữ nghĩa có chủ đích (Backup Merge P1, 2026-11-16): trùng id khác nội dung trước đây bỏ bản trong tệp
+// (mất dữ liệu âm thầm); nay giữ cả hai, bản trong tệp nhận id mới. Xem docs/QUALITY_AND_DATA_INTEGRITY_REPORT.md.
+test('merge keeps both vendor lists; a same-id vendor with different content is kept as a second copy', () => {
   const cur = { myVendors: [{ id: 'mv-1', name: 'TEST-Trên máy' }] }
   const inc = { myVendors: [{ id: 'mv-1', name: 'TEST-Trong tệp' }, { id: 'mv-2', name: 'TEST-Mới' }] }
-  assert.deepEqual(b.mergeState(cur, inc).myVendors.map((x) => x.name), ['TEST-Trên máy', 'TEST-Mới'])
+  const m = b.mergeState(cur, inc).myVendors
+  assert.deepEqual(m.map((x) => x.name), ['TEST-Trên máy', 'TEST-Trong tệp', 'TEST-Mới'])
+  assert.deepEqual(m.map((x) => x.id), ['mv-1', 'mv-1-2', 'mv-2'])
   assert.deepEqual(b.mergeState({}, inc).myVendors.map((x) => x.id), ['mv-1', 'mv-2'])
 })
 test('non-array myVendors is rejected', () => assert.match(b.parseBackup(withVendors({ id: 'x' })).error, /myVendors/))
