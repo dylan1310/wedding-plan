@@ -98,3 +98,32 @@ test('every Explore card name links to its detail page', async ({ page }) => {
   await page.getByRole('link', { name: 'Riverside Palace', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Riverside Palace' })).toBeVisible()
 })
+
+test('detail shows strengths, things to ask, price range and concept, with sources or an honest gap', async ({ page }) => {
+  const studio = PREWEDDING_STUDIOS[0]
+  await page.goto('/vendor/' + studio.id)
+  const box = page.getByTestId('vendor-insight')
+  await expect(box.getByTestId('insight-pros')).toContainText('Điểm mạnh')
+  await expect(box).toContainText('Giá tham khảo')
+  await expect(box.getByTestId('insight-concept').locator('.tag').first()).toBeVisible()
+  await expect(box.getByRole('link', { name: /Cẩm nang/ }).first()).toHaveAttribute('href', /canva\.com/)
+  await box.page().getByRole('button', { name: 'So sánh', exact: true }).click()
+
+  await page.goto('/vendor/2')
+  await expect(page.getByTestId('insight-pros')).toBeVisible()
+  await expect(page.getByTestId('insight-cons')).toBeVisible()
+  await expect(page.getByTestId('vendor-insight')).toContainText('mỗi bàn')
+  await expect(page.getByTestId('vendor-insight').getByRole('link', { name: /Foody/ })).toHaveAttribute('href', /foody\.vn/)
+  await expect(page.getByTestId('insight-ask')).toBeVisible()
+  await page.getByRole('button', { name: 'So sánh', exact: true }).click()
+
+  await page.goto('/vendor/7')
+  await expect(page.getByTestId('insight-missing')).toContainText('Chưa tìm được nguồn đáng tin')
+  await expect(page.getByTestId('insight-pros')).toHaveCount(0)
+
+  await page.goto('/compare')
+  const table = page.locator('table')
+  for (const row of ['Giá tham khảo', 'Điểm mạnh', 'Cần hỏi kỹ', 'Concept', 'Nguồn']) await expect(table.getByRole('row').filter({ hasText: row }).first()).toBeVisible()
+  await expect(table.getByRole('row').filter({ hasText: 'Giá tham khảo' })).toContainText(fmt(studio.priceFrom))
+  await expect(table.getByRole('row').filter({ hasText: 'Điểm mạnh' }).locator('li').first()).toBeVisible()
+})
