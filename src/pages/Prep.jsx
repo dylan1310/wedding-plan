@@ -128,10 +128,10 @@ export default function Prep() {
         <div>
           <div className="card">
             <h3>Đến ngày cưới</h3>
-            {days === null ? (<><p style={{ fontWeight: 600 }}>Chưa có ngày</p><p style={{ color: 'var(--mut)', margin: '4px 0 12px' }}>Đặt ngày để Hoa lên lịch việc cần làm theo từng giai đoạn, kèm ngày âm lịch.</p><Link to="/me" className="btn sm">Đặt ngày cưới</Link></>)
+            {days === null ? (<><p style={{ fontWeight: 600 }}>Chưa chọn ngày</p><p style={{ color: 'var(--mut)', margin: '4px 0 12px' }}>Chọn ngày cưới để xếp việc theo từng giai đoạn, kèm ngày âm lịch.</p><Link to="/me#info" className="btn sm">Chọn ngày cưới</Link></>)
               : <p className="big-num" style={{ fontSize: 28 }}>{days >= 0 ? `Còn ${days} ngày` : 'Đã qua'}</p>}
             <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>Tiến độ chuẩn bị <span style={{ float: 'right' }}>{pct}%</span></p>
-            <div className="bar" role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+            <div className="bar" role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${pct}% việc gợi ý đã xong`}><i style={{ width: pct + '%' }} /></div>
           </div>
           <div className="card">
             <h3>Lịch sắp tới</h3>
@@ -139,7 +139,7 @@ export default function Prep() {
               : upcoming.map((t) => <button key={t.i} className="row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { const d = new Date(t.date + 'T00:00'); setSel(d); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)) }}><span className="grow">{t.title}</span><span className="tag">{t.date.split('-').reverse().slice(0, 2).join('/')}</span></button>)}
           </div>
           <Link to="/budget" className="card" style={{ display: 'block' }}>
-            <h3 style={{ marginBottom: 8 }}>Tình hình chi tiêu <ChevronRight size={16} aria-hidden="true" /></h3>
+            <h3 style={{ marginBottom: 8 }}>Chi tiêu <ChevronRight size={16} aria-hidden="true" /></h3>
             <div className={'bar' + (s.budget && spent > s.budget ? ' over' : '')}><i style={{ width: s.budget ? Math.min(100, (spent / s.budget) * 100) + '%' : 0 }} /></div>
             <p style={{ marginTop: 8, color: s.budget && spent > s.budget ? 'var(--danger)' : 'var(--ink-3)', fontWeight: 600, textAlign: 'right' }}>{s.budget ? `Đã chi ${spent.toLocaleString('vi-VN')}đ / ${s.budget.toLocaleString('vi-VN')}đ` : 'Chưa đặt ngân sách'}</p>
           </Link>
@@ -175,15 +175,9 @@ export default function Prep() {
 
       <div className="card">
         <h3>Cùng chuẩn bị</h3>
-        <div className="chips" style={{ marginBottom: 18 }}>
-          {[['Khách hai nhà', '/guests'], ['Ngân sách', '/budget'], ['Lịch trình ngày cưới', '/schedule'], ['Thiệp cưới', '/thiep-cuoi'], ['Bình chọn', '/couple-vote'], ['Nhà cung cấp đã lưu', '/explore?fav=1']].map(([l, to]) => <Link key={l} to={to} className="chip2">{l}</Link>)}
+        <div className="chips">
+          {[['Khách hai nhà', '/guests'], ['Ngân sách', '/budget'], ['Lịch hẹn', '/schedule'], ['Thiệp cưới', '/thiep-cuoi'], ['Bình chọn', '/couple-vote'], ['Nhật ký đôi', '/couple-diary'], ['Nhà cung cấp đã lưu', '/explore?fav=1']].map(([l, to]) => <Link key={l} to={to} className="chip2">{l}</Link>)}
         </div>
-        <h3 style={{ fontSize: 17 }}>Công cụ chuẩn bị</h3>
-        <p style={{ color: 'var(--mut)', marginBottom: 8 }}>Thiệp cưới, danh sách khách, nhật ký đôi, bình chọn</p>
-        {[['Thiệp cưới', 'Làm thiệp xem trên máy, ghi khách xác nhận', '/thiep-cuoi'], ['Danh sách khách', 'Khách nhà trai, nhà gái và số người dự', '/guests'],
-          ['Nhật ký đôi', 'Nhật ký chuẩn bị cưới của hai người', '/couple-diary'], ['Bình chọn', 'Hai người cùng chọn khi còn phân vân', '/couple-vote']].map(([t, d, to]) => (
-          <Link key={t} to={to} className="row"><span className="grow"><b>{t}</b><br /><span style={{ fontWeight: 400, color: 'var(--mut)', fontSize: 13 }}>{d}</span></span><ChevronRight size={16} aria-hidden="true" /></Link>
-        ))}
       </div>
     </div>
   )

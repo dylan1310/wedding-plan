@@ -61,7 +61,7 @@ export default function BackupCard() {
         ? 'Dữ liệu chỉ nằm trên iPhone này, không đồng bộ lên mạng. Gỡ ứng dụng là mất dữ liệu. Tệp sao lưu được lưu qua bảng Chia sẻ (ví dụ vào Tệp). Khóa AI không nằm trong bản sao lưu.'
         : 'Dữ liệu chỉ nằm trong trình duyệt này, không đồng bộ lên mạng. Xóa dữ liệu trình duyệt là mất. Tệp sao lưu được tải về thư mục Tải xuống. Khóa AI không nằm trong bản sao lưu.'}</p>
       <p data-testid="last-export" style={{ marginBottom: 8 }}>Lần xuất gần nhất: <b>{last ? new Date(last).toLocaleString('vi-VN') : 'chưa từng'}</b></p>
-      {stale && <p role="status" className="notice warn" style={{ marginBottom: 8 }}>Anh chị chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
+      {stale && <p role="status" className="notice warn" style={{ marginBottom: 8 }}>Hai bạn chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
       <div className="chips">
         <button className="btn sm" disabled={busy} onClick={exportNow}>Xuất dữ liệu (JSON)</button>
         <button className="btn sm secondary" onClick={() => fileRef.current.click()}>Nhập từ tệp…</button>

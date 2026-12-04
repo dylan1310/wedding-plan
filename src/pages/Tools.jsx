@@ -5,7 +5,9 @@ import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, EXPLORE_CATS, fmt } from '../data.js'
 import { useUi, EmptyState } from '../ui.jsx'
 import { tapLight } from '../platform/native.js'
-import { guestName, removeAt, insertAt } from '../plan.js'
+import { guestName, removeAt, insertAt, GUEST_SIDES, sideLabel } from '../plan.js'
+
+const SIDE_OPTIONS = GUEST_SIDES.map(([v, l]) => <option key={v} value={v}>{l}</option>)
 
 export function Budget() {
   const { s, set } = useStore()
@@ -18,8 +20,9 @@ export function Budget() {
       <h1 className="ptitle">Ngân sách cưới</h1>
       <div className="card">
         <label className="field">Tổng ngân sách (đồng)<input type="number" inputMode="numeric" min="0" value={s.budget || ''} onChange={(e) => set({ budget: Math.max(0, +e.target.value || 0) })} /></label>
+        <p className="muted" style={{ fontSize: 14, marginBottom: 8 }}>Cũng có thể đổi ở Của tôi › Thông tin cưới.</p>
         <div className="stat money">
-          <div><b>{fmt(s.budget)}</b>Dự kiến</div>
+          <div><b>{fmt(s.budget)}</b>Tổng ngân sách</div>
           <div><b>{fmt(spent)}</b>Đã chi</div>
           <div className={over ? 'over' : ''}><b>{fmt(Math.abs(left))}</b>{over ? 'Vượt ngân sách' : 'Còn lại'}</div>
         </div>
@@ -30,7 +33,7 @@ export function Budget() {
       <div className="card">
         <h3>Theo hạng mục</h3>
         <table className="tbl">
-          <thead><tr><th>Hạng mục</th><th className="num">Dự kiến</th><th>Thực chi (đồng)</th></tr></thead>
+          <thead><tr><th>Hạng mục</th><th className="num">Gợi ý theo tỷ lệ</th><th>Thực chi (đồng)</th></tr></thead>
           <tbody>
             {BUDGET_ITEMS.map(([n, pct]) => {
               const plan = s.budget ? (s.budget * pct) / 100 : 0
@@ -80,36 +83,36 @@ export function Guests() {
     <div className="page">
       <h1 className="ptitle">Danh sách khách</h1>
       <div className="card">
-        <div className="stat"><div><b>{s.guests.length}</b>khách</div><div><b>{confirmed}</b>đã xác nhận</div><div><b>{s.guests.filter((g) => g.side === 'Nhà trai').length} · {s.guests.filter((g) => g.side === 'Nhà gái').length}</b>nhà trai · nhà gái</div></div>
+        <div className="stat"><div><b>{s.guests.length}</b>khách</div><div><b>{confirmed}</b>đã xác nhận</div><div><b>{s.guests.filter((g) => g.side === 'Nhà trai').length} · {s.guests.filter((g) => g.side === 'Nhà gái').length}</b>nhóm 1 · nhóm 2</div></div>
         <form className="ask" onSubmit={add}>
           <input aria-label="Tên khách mời" value={n} onChange={(e) => setN(e.target.value)} placeholder="Tên khách mời" />
-          <select aria-label="Bên" value={side} onChange={(e) => setSide(e.target.value)} style={{ border: 0, background: 'none', maxWidth: 110 }}><option>Nhà trai</option><option>Nhà gái</option><option>Chung</option></select>
+          <select aria-label="Bên" value={side} onChange={(e) => setSide(e.target.value)} style={{ border: 0, background: 'none', maxWidth: 110 }}>{SIDE_OPTIONS}</select>
           <button aria-label="Thêm"><Plus size={18} /></button>
         </form>
         {s.guests.length === 0
-          ? <EmptyState icon={Users} title="Chưa có khách mời">Thêm tên khách ở ô phía trên. Khách anh chị ghi ở mục Ghi khách xác nhận (trong Thiệp cưới) cũng hiện ở đây.</EmptyState>
+          ? <EmptyState icon={Users} title="Chưa có khách mời">Thêm tên khách ở ô phía trên. Khách hai bạn ghi ở mục Ghi khách xác nhận (trong Thiệp cưới) cũng hiện ở đây.</EmptyState>
           : <>
             <div className="guest-filters" role="search" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
               <input type="search" aria-label="Tìm khách theo tên" placeholder="Tìm khách theo tên" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 160px', minWidth: 0 }} />
-              <select aria-label="Lọc theo bên" value={fSide} onChange={(e) => setFSide(e.target.value)}><option value="all">Mọi bên</option><option>Nhà trai</option><option>Nhà gái</option><option>Chung</option></select>
+              <select aria-label="Lọc theo bên" value={fSide} onChange={(e) => setFSide(e.target.value)}><option value="all">Mọi nhóm</option>{SIDE_OPTIONS}</select>
               <select aria-label="Lọc theo xác nhận" value={fOk} onChange={(e) => setFOk(e.target.value)}><option value="all">Mọi trạng thái</option><option value="ok">Đã xác nhận</option><option value="no">Chưa xác nhận</option></select>
             </div>
             {filtering && <p className="muted" role="status" style={{ fontSize: 14, marginBottom: 6 }}>Đang hiện {rows.length}/{s.guests.length} khách.</p>}
             {rows.length === 0 ? <p className="muted" data-testid="guests-no-match">Không có khách nào khớp bộ lọc.</p> : <table className="tbl">
-            <thead><tr><th><span className="sr-only">Đã xác nhận</span></th><th>Tên</th><th>Bên · trạng thái</th><th><span className="sr-only">Sửa, xoá</span></th></tr></thead>
+            <thead><tr><th><span className="sr-only">Đã xác nhận</span></th><th>Tên</th><th>Nhóm · trạng thái</th><th><span className="sr-only">Sửa, xoá</span></th></tr></thead>
             <tbody>
               {rows.map(({ g, i }) => edit && edit.ref === g ? (
                 <tr key={i}><td colSpan={4}>
                   <form onSubmit={saveEdit} aria-label={'Sửa khách ' + guestName(g)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <input aria-label="Sửa tên khách" value={edit.n} onChange={(e) => setEdit({ ...edit, n: e.target.value })} autoFocus required style={{ flex: '1 1 140px', minWidth: 0 }} />
-                    <select aria-label="Sửa bên" value={edit.side} onChange={(e) => setEdit({ ...edit, side: e.target.value })}><option>Nhà trai</option><option>Nhà gái</option><option>Chung</option></select>
+                    <select aria-label="Sửa bên" value={edit.side} onChange={(e) => setEdit({ ...edit, side: e.target.value })}>{SIDE_OPTIONS}</select>
                     <button className="btn sm" disabled={!edit.n.trim()}>Lưu khách</button>
                     <button type="button" className="btn sm secondary" onClick={() => setEdit(null)}>Huỷ</button>
                   </form>
                 </td></tr>
               ) : (
                 <tr key={i}><td style={{ width: 48, padding: 0 }}><label className="hit"><input type="checkbox" aria-label={'Xác nhận ' + guestName(g)} checked={!!g.ok} onChange={() => { if (!g.ok) tapLight(); upd(i, { ok: !g.ok }) }} /></label></td><td style={{ overflowWrap: 'anywhere' }}>{guestName(g)}</td>
-                  <td><span className="tag">{g.side || 'Chưa chọn bên'}</span> {g.ok ? <span className="tag ok">Đã xác nhận</span> : <span className="tag">Chưa xác nhận</span>}</td>
+                  <td><span className="tag">{g.side ? sideLabel(g.side) : 'Chưa chọn nhóm'}</span> {g.ok ? <span className="tag ok">Đã xác nhận</span> : <span className="tag">Chưa xác nhận</span>}</td>
                   <td style={{ width: 96, whiteSpace: 'nowrap' }}><button className="iconbtn" aria-label={'Sửa ' + guestName(g)} onClick={() => setEdit({ ref: g, n: guestName(g), side: ['Nhà trai', 'Nhà gái', 'Chung'].includes(g.side) ? g.side : 'Chung' })}><Pencil size={18} /></button><button className="iconbtn danger" aria-label={'Xoá ' + guestName(g)} onClick={() => { setEdit(null); del(i) }}><Trash2 size={18} /></button></td></tr>
               ))}
             </tbody>
@@ -133,7 +136,7 @@ export function Compare() {
           <table className="tbl">
             <thead><tr><th></th>{list.map((v) => <th key={v.id}>{v.name}</th>)}</tr></thead>
             <tbody>
-              {[['Loại', (v) => TYPE_LABEL[v.type] || v.type], ['Khu vực', (v) => v.area], ['Giá, đánh giá', () => 'Chưa có, anh chị tự hỏi']].map(([l, f]) => (
+              {[['Loại', (v) => TYPE_LABEL[v.type] || v.type], ['Khu vực', (v) => v.area], ['Giá, đánh giá', () => 'Chưa có, hai bạn tự hỏi']].map(([l, f]) => (
                 <tr key={l}><td><b>{l}</b></td>{list.map((v) => <td key={v.id}>{f(v)}</td>)}</tr>
               ))}
             </tbody>

@@ -28,6 +28,26 @@ export function upcomingExtra(extraTasks, n = 3, today = new Date()) {
   return (extraTasks || []).map((x, i) => ({ ...x, i })).filter((x) => x && typeof x.date === 'string' && x.date >= t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, n)
 }
 
+// Home agenda: reads the SAME stored lists as /prep (extraTasks) and /schedule (schedule); no copy is kept.
+// - appointments (schedule: { id, t, d }) from today onward;
+// - unfinished dated custom tasks from today onward, plus overdue unfinished ones (flagged, listed first).
+// Sorted by date, appointments before tasks on the same day. Malformed entries are skipped, never fixed up.
+export function upcomingAgenda(extraTasks, schedule, done, n = 5, today = new Date()) {
+  const t = dayKey(today)
+  const d = done || {}
+  const isDate = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  const appts = (Array.isArray(schedule) ? schedule : [])
+    .filter((x) => x && isDate(x.d) && x.d >= t && typeof x.t === 'string')
+    .map((x) => ({ kind: 'appt', key: 'appt-' + x.id, title: x.t, date: x.d, overdue: false }))
+  const tasks = (Array.isArray(extraTasks) ? extraTasks : [])
+    .map((x, i) => ({ x, i }))
+    .filter(({ x, i }) => x && isDate(x.date) && !d['x' + i])
+    .map(({ x, i }) => ({ kind: 'task', key: 'task-' + i, title: x.title, date: x.date, overdue: x.date < t }))
+  return [...appts, ...tasks]
+    .sort((a, b) => (b.overdue - a.overdue) || a.date.localeCompare(b.date) || (a.kind === b.kind ? 0 : a.kind === 'appt' ? -1 : 1))
+    .slice(0, n)
+}
+
 // All custom tasks for the "Tất cả việc riêng" view. filter: 'open' | 'done' | 'all'.
 // Sorted by due date (undated last), then high priority first, then insertion order. Keeps the original index.
 export const EXTRA_FILTERS = ['open', 'done', 'all']
@@ -41,6 +61,11 @@ export function listExtra(extraTasks, done, filter = 'open') {
 
 // Guest display name. Guests are stored as { n, side, ok }; very old data may be plain strings.
 export const guestName = (g) => (typeof g === 'string' ? g : (g && (g.n || g.name)) || '')
+
+// Guest group: the stored value stays 'Nhà trai' / 'Nhà gái' / 'Chung' (backup v1, old data, no migration).
+// Only the label shown on screen is neutral. The groups are never tied to either partner.
+export const GUEST_SIDES = [['Nhà trai', 'Nhóm 1'], ['Nhà gái', 'Nhóm 2'], ['Chung', 'Chung']]
+export const sideLabel = (v) => (GUEST_SIDES.find(([k]) => k === v) || [v, v])[1]
 
 // Remove item at index and return [nextList, removed] — used for delete + undo at the same position.
 export const removeAt = (list, i) => [list.slice(0, i).concat(list.slice(i + 1)), list[i]]

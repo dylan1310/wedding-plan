@@ -18,6 +18,10 @@ import { Settings, FaqPage, Quote, Favorites, Community, CoupleVote, CoupleDiary
 import { Documents, VendorDetail } from './pages/Docs.jsx'
 import { Profile, Mail, Help, HelpGuide, Tutorial, Legal, AccountDeletion, CommunityWrite, PostDetail, Bookmarks, Schedule, Board, Magazine, Taste, Invitations, InvitationEdit, InvitationView, Rsvp, LANDINGS, Landing, TagSearch } from './pages/Pages3.jsx'
 import { AiStudio, AiTool, About, Seating, CatPage } from './pages/More.jsx'
+import { COUPLE } from './couple.js'
+
+// Couple wordmark: short names with a serif italic ampersand. Names come from couple.js only.
+const Wordmark = () => <span className="wordmark">{COUPLE.shortA}<i>&amp;</i>{COUPLE.shortB}</span>
 
 const CATS_SLUGS = { hanbok: 1, suit: 1, jewelry: 1, honeymoon: 1, appliances: 1, 'honeymoon-gifts': 1, 'invitation-venues': 1, influencers: 1 }
 
@@ -35,7 +39,7 @@ function DataNotice() {
   return (
     <div className="card" role={saveFailed ? 'alert' : 'status'} data-testid="data-notice" style={{ margin: '8px 16px', borderColor: 'var(--line-strong)' }}>
       <p>{msg}</p>
-      {!saveFailed && <button className="btn sm" onClick={dismissNotice}>Đã hiểu</button>}
+      {saveFailed ? <Link to="/me#backup" className="btn sm">Mở sao lưu</Link> : <button className="btn sm" onClick={dismissNotice}>Đã hiểu</button>}
     </div>
   )
 }
@@ -57,7 +61,7 @@ export default function App() {
     <UiProvider>
     <div className="shell">
       <aside className="side" aria-label="Điều hướng chính" data-testid="app-tab-bar">
-        <div className="logo"><b aria-hidden="true">✿</b> Plan Cưới</div>
+        <div className="logo"><Wordmark /><small>Plan Cưới</small></div>
         {NAV.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => 'nav' + (isActive ? ' on' : '')}><Icon size={22} aria-hidden="true" />{label}</NavLink>
         ))}
@@ -65,7 +69,7 @@ export default function App() {
       </aside>
       <div className="main">
         <div className={'top' + (root ? ' root' : '')} role="banner" aria-label="Thanh trên cùng" data-testid="app-sticky-header">
-          {root ? <span className="brandmark"><b aria-hidden="true">✿</b> Plan Cưới</span> : <BackButton />}
+          {root ? <span className="brandmark"><Wordmark /><small>Plan Cưới</small></span> : <BackButton />}
           <span className="bar-title" aria-hidden="true">{root ? '' : title}</span>
           {root && <span style={{ flex: 1 }} />}
           <Link to="/favorites" className="iconbtn" aria-label="Yêu thích"><Heart size={20} aria-hidden="true" /></Link>

@@ -4,6 +4,7 @@ import { ChevronRight, Lock } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { daysTo } from '../data.js'
 import { useUi } from '../ui.jsx'
+import { COUPLE } from '../couple.js'
 import BackupCard from './Backup.jsx'
 import { flushStorage } from '../storage.js'
 import { NAME_MAX, clearInfoDraft, infoFromState, infoPatch, readInfoDraft, sameInfo, validateInfo, writeInfoDraft } from '../draft.js'
@@ -14,16 +15,16 @@ const SECTIONS = [
   ['Kế hoạch', [
     ['Danh sách khách', 'Khách hai nhà và xác nhận tham dự', '/guests'],
     ['Ngân sách', 'Dự kiến và thực chi', '/budget'],
-    ['Lịch trình ngày cưới', 'Mốc giờ trong ngày cưới', '/schedule'],
+    ['Lịch hẹn', 'Xem váy, thử món, chụp ảnh…', '/schedule'],
     ['Tài liệu chuẩn bị cưới', 'Báo cáo ngân sách, lịch trình, kịch bản MC, mẫu tin nhắn', '/documents'],
     ['Thiệp cưới', 'Làm thiệp xem trên máy, ghi khách xác nhận', '/thiep-cuoi'],
-    ['Nhật ký chung', 'Hành trình chuẩn bị của hai người', '/couple-diary'],
+    ['Nhật ký chung', 'Điều hai bạn muốn nhớ', '/couple-diary'],
     ['Bình chọn', 'Cùng chọn khi còn phân vân', '/couple-vote'],
   ]],
   ['Ứng dụng', [
     ['Thông tin cá nhân', 'Quản lý hồ sơ trên thiết bị, xoá toàn bộ dữ liệu', '/profile'],
-    ['Cài đặt', 'Kết nối AI, ngôn ngữ, dữ liệu', '/settings'],
-    ['Cách Plan Cưới dùng dữ liệu', 'Dữ liệu nằm ở đâu và ai thấy được', '/privacy'],
+    ['Cài đặt', 'Kết nối AI và dữ liệu', '/settings'],
+    ['Dữ liệu nằm ở đâu', 'Ai thấy được và cách xoá', '/privacy'],
     ['Hướng dẫn sử dụng', 'Các tính năng chính', '/help'],
     ['Câu hỏi thường gặp', 'Các thắc mắc phổ biến', '/faq'],
   ]],
@@ -34,7 +35,7 @@ const REGIONS = ['TP.HCM', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Hải Phò
 function restoreDraft(s) {
   const d = readInfoDraft()
   if (!d) return null
-  if (sameInfo(d, infoFromState(s, REGIONS[0]))) { clearInfoDraft(); return null }
+  if (sameInfo(d, infoFromState(s, ''))) { clearInfoDraft(); return null }
   return d
 }
 
@@ -50,7 +51,7 @@ export default function Me() {
   const [draftWarn, setDraftWarn] = useState(false)
   const [busy, setBusy] = useState(false)
   // Mở form: giữ nguyên nháp đang có (không bao giờ ghi đè nội dung người dùng đang nhập).
-  const open = () => setDraft((d) => d ?? infoFromState(s, REGIONS[0]))
+  const open = () => setDraft((d) => d ?? infoFromState(s, ''))
   useEffect(() => {
     if (loc.hash === '#info') open()
     if (loc.hash === '#backup') document.getElementById('backup')?.scrollIntoView()
@@ -60,7 +61,7 @@ export default function Me() {
     const next = { ...draft, [k]: v }
     setDraft(next); setSaveErr('')
     if (errs[k]) setErrs((p) => { const n = { ...p }; delete n[k]; return n })
-    const ok = sameInfo(next, infoFromState(s, REGIONS[0])) ? clearInfoDraft() : writeInfoDraft(next)
+    const ok = sameInfo(next, infoFromState(s, '')) ? clearInfoDraft() : writeInfoDraft(next)
     setDraftWarn(!ok)
   }
   const close = () => { setDraft(null); setErrs({}); setSaveErr(''); setDraftWarn(false); setWasRestored(false) }
@@ -89,28 +90,31 @@ export default function Me() {
   return (
     <div className="page">
       <h1 className="ptitle">Của tôi</h1>
-      <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <div className="circ" aria-hidden="true" style={{ width: 54, height: 54, fontSize: 22, background: 'var(--brand-soft)', color: 'var(--brand-strong)', border: 0 }}>{(s.name || 'K')[0].toUpperCase()}</div>
-        <div style={{ flex: 1, minWidth: 160 }}>
-          <b style={{ fontSize: 18 }}>{s.name || 'Chưa đặt tên'}</b>
-          <p className="muted" style={{ fontSize: 14 }}>
+      <section className="card profile" aria-label="Hồ sơ của hai bạn" data-testid="profile-card">
+        <div className="pf-mono" aria-hidden="true">{COUPLE.shortA[0]}<span>&amp;</span>{COUPLE.shortB[0]}</div>
+        <div className="pf-body">
+          <p className="pf-name">{COUPLE.full}</p>
+          {s.name && s.name.trim() && s.name.trim() !== COUPLE.full && <><small className="pf-lbl">Tên trên thiệp và tài liệu</small><p className="pf-alt">{s.name}</p></>}
+          <p className="muted pf-meta">
             {left !== null ? (left >= 0 ? `Còn ${left} ngày · ${new Date(s.weddingDate + 'T00:00').toLocaleDateString('vi-VN')}` : 'Ngày cưới đã qua') : 'Chưa có ngày cưới'}{s.region ? ' · ' + s.region : ''}
           </p>
         </div>
         <button className="btn sm" onClick={open}>Nhập thông tin cưới</button>
-      </div>
+      </section>
 
       {draft && (
         <form className="card" id="info" onSubmit={save} noValidate aria-busy={busy}>
           <h3>Thông tin cưới</h3>
           {wasRestored && <p className="muted" role="status" data-testid="draft-restored" style={{ fontSize: 14 }}>Đã khôi phục bản nháp chưa lưu. Bấm Lưu để cập nhật, hoặc Huỷ để bỏ bản nháp.</p>}
-          <label className="field">Tên<input value={draft.name} onChange={(e) => edit('name', e.target.value)} placeholder="Tên của anh chị" autoComplete="off" maxLength={NAME_MAX + 20} aria-invalid={!!errs.name} aria-describedby={errs.name ? 'err-name' : undefined} /></label>
+          <label className="field">Tên<input value={draft.name} onChange={(e) => edit('name', e.target.value)} placeholder="Tên của hai bạn" autoComplete="off" maxLength={NAME_MAX + 20} aria-invalid={!!errs.name} aria-describedby={errs.name ? 'name-hint err-name' : 'name-hint'} /></label>
+          <p id="name-hint" className="muted" style={{ fontSize: 13, marginTop: -4 }}>Tuỳ chọn. Hiện trên thiệp và tài liệu; để trống thì dùng {COUPLE.full}.</p>
           {errs.name && <p id="err-name" className="form-err">{errs.name}</p>}
           <label className="field">Ngày cưới dự kiến<input type="date" value={draft.weddingDate} onChange={(e) => edit('weddingDate', e.target.value)} aria-invalid={!!errs.weddingDate} aria-describedby={errs.weddingDate ? 'err-date' : undefined} /></label>
           {errs.weddingDate && <p id="err-date" className="form-err">{errs.weddingDate}</p>}
           <label className="field">Khu vực
             <select value={draft.region} onChange={(e) => edit('region', e.target.value)}>
-              {REGIONS.map((r) => <option key={r}>{r}</option>)}
+              <option value="">Chưa chọn</option>
+              {(draft.region && !REGIONS.includes(draft.region) ? [...REGIONS, draft.region] : REGIONS).map((r) => <option key={r}>{r}</option>)}
             </select>
           </label>
           <label className="field">Ngân sách dự kiến (đồng)<input type="number" inputMode="numeric" min="0" value={draft.budget} onChange={(e) => edit('budget', e.target.value)} aria-invalid={!!errs.budget} aria-describedby={errs.budget ? 'err-budget' : undefined} /></label>
@@ -127,7 +131,7 @@ export default function Me() {
 
       <div className="card">
         <h3>Hoàn cảnh riêng</h3>
-        <p className="muted" style={{ marginBottom: 10, fontSize: 14 }}>Chọn mục phù hợp để ghi nhớ cho kế hoạch của anh chị. Chỉ lưu trên thiết bị này.</p>
+        <p className="muted" style={{ marginBottom: 10, fontSize: 14 }}>Chọn mục phù hợp để ghi nhớ cho kế hoạch của hai bạn. Chỉ lưu trên thiết bị này.</p>
         <div className="chips">
           {['Mang thai', 'Tái hôn', 'Tự tổ chức', 'Cưới ở quê', 'Cưới ở nước ngoài'].map((c) => {
             const on = (s.tags || []).includes(c)

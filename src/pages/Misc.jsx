@@ -1,15 +1,16 @@
 import { Link } from 'react-router-dom'
+import { MapPinOff } from 'lucide-react'
 import { TIPS } from '../data.js'
 
 export function NotFound() {
   return (
     <div className="page" style={{ textAlign: 'center', paddingTop: 40 }}>
-      <div style={{ fontSize: 90 }}>🌸</div>
-      <div style={{ fontSize: 96, fontWeight: 800, lineHeight: 1 }}>4<span style={{ color: 'var(--red)' }}>0</span>4</div>
-      <h2 style={{ margin: '14px 0 6px' }}>Rất tiếc, không tìm thấy trang này</h2>
+      <span className="nf-ic" aria-hidden="true"><MapPinOff size={28} /></span>
+      <p className="muted" style={{ margin: '12px 0 0', fontSize: 14 }}>Lỗi 404</p>
+      <h2 style={{ margin: '4px 0 6px' }}>Không có trang này</h2>
       <p style={{ color: 'var(--mut)', marginBottom: 20 }}>Đường dẫn có thể đã thay đổi hoặc trang đã bị xoá.</p>
       <Link to="/" className="btn sm">Về trang chủ</Link>
-      <p style={{ margin: '28px 0 12px', fontWeight: 600 }}>Có thể anh chị đang tìm</p>
+      <p style={{ margin: '28px 0 12px', fontWeight: 600 }}>Có thể hai bạn đang tìm</p>
       <div className="chips" style={{ justifyContent: 'center' }}>
         {[['Khám phá', '/explore'], ['Chuẩn bị', '/prep'], ['Hỏi Hoa', '/hoa'], ['Cẩm nang cưới', '/cam-nang']].map(([l, to]) => <Link key={to} to={to} className="chip2">{l}</Link>)}
       </div>

@@ -3,31 +3,33 @@ import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../store.jsx'
 import { askAI, connected, loadAi, PROVIDERS } from '../ai.js'
 import { guestName } from '../plan.js'
+import { COUPLE } from '../couple.js'
+import { Sparkles, Paintbrush, Scissors, Image, Wand2, Camera, Film, FolderOpen } from 'lucide-react'
 
 const Crumb = ({ title }) => (
   <div className="crumb"><Link to="/">Trang chủ</Link> › {title}</div>
 )
 
 const AI_TOOLS = [
-  ['dress-tour', 'Thử váy cưới AI', '👗', 'Thử nhiều mẫu váy lên ảnh của bạn.'],
-  ['makeup-room', 'Phòng makeup', '💄', 'Xem trước phong cách trang điểm.'],
-  ['hair-room', 'Phòng làm tóc', '💇', 'Thử kiểu tóc cô dâu.'],
-  ['photo-fix', 'Sửa ảnh', '🖼️', 'Chỉnh ảnh cưới nhanh.'],
-  ['consulting', 'Tư vấn phong cách', '✨', 'Gợi ý phong cách hợp với bạn.'],
-  ['onestop', 'Ảnh cưới trọn gói', '📸', 'Tạo ảnh cưới theo concept.'],
-  ['sdm-preview', 'Xem trước SDM', '🎞️', 'Xem trước gói chụp ảnh.'],
-  ['my-results', 'Kết quả của tôi', '🗂️', 'Các ảnh bạn đã tạo.'],
+  ['dress-tour', 'Thử váy cưới AI', Sparkles, 'Thử nhiều mẫu váy lên ảnh.'],
+  ['makeup-room', 'Phòng makeup', Paintbrush, 'Xem trước phong cách trang điểm.'],
+  ['hair-room', 'Phòng làm tóc', Scissors, 'Thử kiểu tóc cưới.'],
+  ['photo-fix', 'Sửa ảnh', Image, 'Chỉnh ảnh cưới nhanh.'],
+  ['consulting', 'Tư vấn phong cách', Wand2, 'Gợi ý phong cách phù hợp.'],
+  ['onestop', 'Ảnh cưới trọn gói', Camera, 'Tạo ảnh cưới theo concept.'],
+  ['sdm-preview', 'Xem trước SDM', Film, 'Xem trước gói chụp ảnh.'],
+  ['my-results', 'Kết quả đã tạo', FolderOpen, 'Các ảnh đã tạo.'],
 ]
 
 export function AiStudio() {
   return (
     <div className="page">
       <h1 style={{ fontSize: 30, marginBottom: 6 }}>AI Studio</h1>
-      <p style={{ color: 'var(--mut)', marginBottom: 16 }}>Công cụ AI giúp hình dung ngày cưới trước khi quyết định. Chạy trực tiếp bằng khoá API của bạn (Cài đặt › Kết nối AI), hoặc mở ChatGPT/Gemini.</p>
+      <p style={{ color: 'var(--mut)', marginBottom: 16 }}>Công cụ AI giúp hình dung ngày cưới trước khi quyết định. Chạy trực tiếp bằng khoá API của hai bạn (Cài đặt › Kết nối AI), hoặc mở ChatGPT/Gemini.</p>
       <div className="grid2">
-        {AI_TOOLS.map(([slug, t, e, d]) => (
+        {AI_TOOLS.map(([slug, t, Icon, d]) => (
           <Link key={slug} to={'/ai-studio/' + slug} className="card" style={{ display: 'block' }}>
-            <div style={{ fontSize: 34 }}>{e}</div><h3>{t}</h3><p style={{ color: 'var(--mut)' }}>{d}</p>
+            <span className="ic" aria-hidden="true"><Icon size={20} /></span><h3>{t}</h3><p style={{ color: 'var(--mut)' }}>{d}</p>
           </Link>
         ))}
       </div>
@@ -37,8 +39,8 @@ export function AiStudio() {
 
 const PROMPTS = {
   'dress-tour': ['Phong cách váy (A-line, đuôi cá, công chúa...)', 'Hãy đóng vai nhà tư vấn váy cưới. Tôi sẽ đính kèm ảnh chân dung toàn thân. Hãy tạo hình ảnh tôi mặc váy cưới phong cách {x}, giữ nguyên gương mặt và dáng người, nền studio sáng. Sau đó gợi ý 3 kiểu váy phù hợp dáng người và lý do.'],
-  'makeup-room': ['Phong cách trang điểm (tự nhiên, Hàn Quốc, sang trọng...)', 'Tôi sẽ đính kèm ảnh chính diện. Hãy tạo hình ảnh tôi với lớp trang điểm cô dâu phong cách {x}, giữ nguyên nét mặt. Kèm gợi ý tông son, má hồng, mắt hợp tông da.'],
-  'hair-room': ['Kiểu tóc mong muốn (búi cao, xoăn nhẹ, tết...)', 'Tôi sẽ đính kèm ảnh. Hãy tạo hình ảnh tôi với kiểu tóc cô dâu {x}, giữ nguyên gương mặt. Gợi ý phụ kiện tóc (voan, cài hoa, tiara) phù hợp.'],
+  'makeup-room': ['Phong cách trang điểm (tự nhiên, Hàn Quốc, sang trọng...)', 'Tôi sẽ đính kèm ảnh chính diện. Hãy tạo hình ảnh tôi với lớp trang điểm cưới phong cách {x}, giữ nguyên nét mặt. Kèm gợi ý tông son, má hồng, mắt hợp tông da.'],
+  'hair-room': ['Kiểu tóc mong muốn (búi cao, xoăn nhẹ, tết...)', 'Tôi sẽ đính kèm ảnh. Hãy tạo hình ảnh tôi với kiểu tóc cưới {x}, giữ nguyên gương mặt. Gợi ý phụ kiện tóc (voan, cài hoa, tiara) phù hợp.'],
   'photo-fix': ['Chỉnh sửa cần làm (làm sáng, xoá vật thể, đổi nền...)', 'Tôi sẽ đính kèm một ảnh cưới. Hãy chỉnh sửa: {x}. Giữ tự nhiên, không làm biến dạng gương mặt.'],
   consulting: ['Tông da, dáng người, sở thích', 'Hãy tư vấn cưới cho tôi dựa trên: {x}. Cho bảng màu cá nhân, kiểu tóc, phong cách trang điểm và dáng váy cưới phù hợp, trình bày thành mục rõ ràng.'],
   onestop: ['Concept ảnh cưới (Hàn Quốc, cổ điển, biển, vườn...)', 'Tôi sẽ đính kèm ảnh hai người. Hãy tạo bộ ảnh cưới concept {x}: 4 bố cục khác nhau, giữ nguyên gương mặt, ánh sáng điện ảnh.'],
@@ -75,8 +77,8 @@ export function AiTool() {
   return (
     <div className="page"><div className="card">
       <Crumb title={<><Link to="/ai-studio">AI Studio</Link> › {t[1]}</>} />
-      <h1 style={{ margin: '8px 0', fontSize: 24 }}>{t[2]} {t[1]}</h1>
-      <p style={{ color: 'var(--mut)', marginBottom: 12 }}>Chạy trực tiếp bằng AI anh chị đã kết nối, không giới hạn lượt. Ảnh chỉ gửi tới nhà cung cấp AI, không lưu ở đâu khác.</p>
+      <h1 style={{ margin: '8px 0', fontSize: 24 }}>{t[1]}</h1>
+      <p style={{ color: 'var(--mut)', marginBottom: 12 }}>Chạy trực tiếp bằng AI hai bạn đã kết nối, không giới hạn lượt. Ảnh chỉ gửi tới nhà cung cấp AI, không lưu ở đâu khác.</p>
       <label className="field">{pr[0]}<input value={x} onChange={(e) => setX(e.target.value)} placeholder="Để trống để dùng mặc định" /></label>
       <label className="field">Lời nhắc sẽ gửi<textarea readOnly rows="5" value={prompt} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10 }} /></label>
       <label className="field">Ảnh đính kèm (tuỳ chọn)<input type="file" accept="image/*" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
@@ -94,7 +96,7 @@ export function AiTool() {
       <div className="chips">
         <a className="btn sm" target="_blank" rel="noopener noreferrer" href={'https://chatgpt.com/?q=' + encodeURIComponent(prompt)}>Mở ChatGPT</a>
         <a className="btn sm" target="_blank" rel="noopener noreferrer" href="https://gemini.google.com/app" onClick={copy}>Mở Gemini (tự sao chép lời nhắc)</a>
-        <button className="btn sm" style={{ background: '#52525b' }} onClick={copy}>{copied ? 'Đã sao chép' : 'Sao chép lời nhắc'}</button>
+        <button className="btn sm" style={{ background: 'var(--mut)' }} onClick={copy}>{copied ? 'Đã sao chép' : 'Sao chép lời nhắc'}</button>
       </div>
       <p style={{ color: 'var(--mut)', marginTop: 12, fontSize: 12 }}>Với Gemini, dán lời nhắc (Cmd/Ctrl+V) rồi đính kèm ảnh. </p>
     </div></div>
@@ -106,7 +108,7 @@ export function About() {
     <div className="page"><div className="card">
       <Crumb title="Giới thiệu" />
       <h1 style={{ margin: '8px 0 12px' }}>Giới thiệu Plan Cưới</h1>
-      <p>Plan Cưới giúp các cặp đôi Việt chuẩn bị đám cưới có tổ chức: lịch theo ngày âm, checklist theo giai đoạn, ngân sách, khách mời và so sánh nhà cung cấp.</p>
+      <p>Plan Cưới là sổ tay chuẩn bị cưới riêng của {COUPLE.full}: việc theo từng giai đoạn kèm ngày âm lịch, ngân sách, khách mời và ghi chú nhà cung cấp. Dữ liệu chỉ nằm trên thiết bị này.</p>
     </div></div>
   )
 }
@@ -122,6 +124,7 @@ export function Seating() {
       <div className="card">
         <label className="field">Số bàn<input type="number" min="1" value={tables} onChange={(e) => setTables(Math.max(1, +e.target.value || 1))} /></label>
         <p style={{ color: 'var(--mut)' }}>{guests.length} khách, {per} người/bàn → cần khoảng {Math.ceil(guests.length / per)} bàn. <Link to="/guests">Quản lý khách mời</Link></p>
+        <p className="muted" style={{ fontSize: 14 }}>Chia theo thứ tự danh sách khách, chỉ để xem nhanh, chưa được lưu.</p>
       </div>
       <div className="grid2">
         {Array.from({ length: tables }, (_, i) => (
@@ -143,7 +146,7 @@ const CATS = {
 // Nội dung hướng dẫn chung (không có tên nhà cung cấp, giá hay đánh giá cụ thể). Giá và nhà cung cấp phải do người dùng tự tìm hiểu.
 const CAT_INFO = {
   hanbok: { intro: 'Hanbok thường được chọn cho ảnh cưới, lễ gia tiên hoặc tiệc phong cách Hàn. Có thể thuê hoặc may đo.', pick: ['Thuê hay may: thuê tiết kiệm hơn nếu chỉ mặc một lần', 'Thử đồ sớm để kịp chỉnh size', 'Chất liệu và độ dày hợp thời tiết ngày cưới', 'Phụ kiện đi kèm: áo khoác, trâm, giày'], ask: ['Thời hạn thuê và phí trễ hạn', 'Tiền cọc và điều kiện hoàn cọc', 'Chính sách giặt, hư hỏng, chỉnh sửa', 'Có được chụp ảnh ngoài trời không'], link: ['/budget', 'Ghi vào ngân sách'] },
-  suit: { intro: 'Vest cưới cho chú rể và phù rể. Cần chốt sớm vì may đo cần nhiều lần thử.', pick: ['May đo hay mua sẵn hay thuê', 'Màu và phom hợp tông tiệc', 'Số lần thử và thời gian hoàn thành', 'Đồng bộ với phù rể và người nhà'], ask: ['Thời gian may và hạn chót', 'Phí chỉnh sửa sát ngày cưới', 'Phụ kiện đi kèm: sơ mi, cà vạt, giày', 'Chính sách đổi trả hoặc hoàn cọc'], link: ['/prep', 'Xếp vào lịch chuẩn bị'] },
+  suit: { intro: 'Vest cưới cho hai người và phù dâu, phù rể. Cần chốt sớm vì may đo cần nhiều lần thử.', pick: ['May đo hay mua sẵn hay thuê', 'Màu và phom hợp tông tiệc', 'Số lần thử và thời gian hoàn thành', 'Đồng bộ với phù rể và người nhà'], ask: ['Thời gian may và hạn chót', 'Phí chỉnh sửa sát ngày cưới', 'Phụ kiện đi kèm: sơ mi, cà vạt, giày', 'Chính sách đổi trả hoặc hoàn cọc'], link: ['/prep', 'Xếp vào lịch chuẩn bị'] },
   jewelry: { intro: 'Nhẫn cưới và trang sức cưới. Thường mua trước ngày cưới vài tháng để kịp khắc tên, chỉnh size.', pick: ['Ngân sách riêng cho nhẫn và trang sức', 'Vàng, bạc hay kim loại khác', 'Size ngón tay (đo vào buổi chiều)', 'Dịch vụ khắc chữ, thời gian hoàn thành'], ask: ['Hóa đơn và giấy chứng nhận chất liệu', 'Chính sách đổi, bảo hành, làm sạch', 'Phí gia công và khắc', 'Giá thu lại nếu bán lại'], link: ['/budget', 'Ghi vào ngân sách'] },
   honeymoon: { intro: 'Tuần trăng mật nên lên kế hoạch sau khi đã chốt ngày cưới và ngân sách.', pick: ['Thời gian nghỉ thực tế của cả hai', 'Trong nước hay nước ngoài (cần hộ chiếu, visa)', 'Mùa và thời tiết điểm đến', 'Nhịp nghỉ ngơi sau tiệc cưới'], ask: ['Chính sách hủy, đổi lịch của vé và khách sạn', 'Bảo hiểm du lịch', 'Chi phí phát sinh tại điểm đến', 'Thời hạn hiệu lực hộ chiếu'], link: ['/budget', 'Cân đối ngân sách'] },
   appliances: { intro: 'Đồ gia dụng cho tổ ấm mới. Nên lập danh sách cần thiết trước, tránh trùng với quà từ người thân.', pick: ['Danh sách thật sự cần', 'Diện tích và điện áp phù hợp nhà mới', 'Bảo hành và dịch vụ sửa chữa gần nhà', 'Chia sẻ danh sách để tránh nhận quà trùng'], ask: ['Thời hạn bảo hành và nơi bảo hành', 'Chi phí lắp đặt, vận chuyển', 'Chính sách đổi trả', 'Hóa đơn VAT'], link: ['/budget', 'Ghi vào ngân sách'] },
@@ -164,13 +167,13 @@ export function CatPage({ slug }) {
       <Crumb title={CATS[key] || key} />
       {info ? <>
         <div className="card"><h1 className="ptitle">{CATS[key]}</h1><p>{info.intro}</p>
-          <p style={{ color: 'var(--mut)', marginTop: 8 }}>Plan Cưới chưa có danh sách nhà cung cấp cho mục này. Dưới đây là hướng dẫn chung để anh chị tự tìm hiểu và so sánh.</p></div>
+          <p style={{ color: 'var(--mut)', marginTop: 8 }}>Plan Cưới chưa có danh sách nhà cung cấp cho mục này. Dưới đây là hướng dẫn chung để hai bạn tự tìm hiểu và so sánh.</p></div>
         <List title="Cần cân nhắc" items={info.pick} />
         <List title="Nên hỏi nhà cung cấp" items={info.ask} />
         <div className="chips" style={{ margin: '12px 0' }}>
           <Link to={info.link[0]} className="btn sm">{info.link[1]}</Link>
-          <Link to="/hoa" className="btn sm" style={{ background: '#52525b' }}>Hỏi Hoa</Link>
-          <Link to="/explore" className="btn sm" style={{ background: '#52525b' }}>Khám phá nhà hàng, studio</Link>
+          <Link to="/hoa" className="btn sm" style={{ background: 'var(--mut)' }}>Hỏi Hoa</Link>
+          <Link to="/explore" className="btn sm" style={{ background: 'var(--mut)' }}>Khám phá nhà hàng, studio</Link>
         </div>
       </> : <div className="card"><h1 className="ptitle">{CATS[key] || key}</h1><p>Mục này chưa có nội dung. Xem thêm ở <Link to="/explore">Khám phá</Link>.</p></div>}
     </div>

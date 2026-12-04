@@ -50,7 +50,7 @@ export function UiProvider({ children }) {
   const toast = useCallback((message, opt = {}) => {
     const id = Math.random().toString(36).slice(2)
     setToasts((t) => [...t.slice(-2), { id, message, ...opt }])
-    timers.current[id] = setTimeout(() => dismiss(id), opt.ms || (opt.action ? 6000 : 3500))
+    timers.current[id] = setTimeout(() => dismiss(id), opt.ms || (opt.action ? 10000 : 3500))
     return id
   }, [dismiss])
   // confirm({ title, body, confirmLabel, danger }) -> Promise<boolean>

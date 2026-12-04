@@ -17,7 +17,7 @@ test('end-to-end user flow (web)', async ({ context }) => {
   // 1. Mở lần đầu: chưa có ngày cưới -> màn hình bắt đầu.
   await page.goto('/')
   await expect(page.getByRole('region', { name: 'Bắt đầu' })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kế hoạch cưới của anh chị')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trung Hiếu & Xuân Trúc')
 
   // 2. Nhập thông tin cưới (Lưu bắt buộc).
   await page.getByRole('link', { name: 'Nhập thông tin cưới' }).click()

@@ -4,7 +4,7 @@ export const STAGES = [
     'Lập danh sách khách mời sơ bộ', 'Chuẩn bị lễ dạm ngõ' ] },
   { id: 2, title: 'Ký hợp đồng nhà hàng và chụp ảnh, váy cưới, trang điểm', from: 183, to: 120, tasks: [
     'Tham quan và so sánh nhà hàng tiệc cưới', 'Đặt cọc nhà hàng, ký hợp đồng', 'Chọn studio chụp ảnh cưới',
-    'Chọn váy cưới, vest chú rể, áo dài', 'Chọn nhà trang điểm' ] },
+    'Chọn váy cưới, vest, áo dài', 'Chọn nhà trang điểm' ] },
   { id: 3, title: 'Chuẩn bị đồ cưới và trang sức', from: 120, to: 58, tasks: [
     'Mua nhẫn cưới', 'Chuẩn bị lễ ăn hỏi (tráp, trầu cau)', 'Chụp ảnh cưới', 'Đặt thiệp cưới', 'Chọn MC, ban nhạc' ] },
   { id: 4, title: 'Tuần trăng mật và thiệp cưới', from: 58, to: 29, tasks: [
@@ -21,13 +21,13 @@ export const CRITICAL = [
 
 export const EXPLORE_CATS = [
   ['all', 'Tất cả', '❤️'], ['venue', 'Nhà hàng tiệc cưới', '🏛️'], ['studio', 'Studio', '📸'], ['dress', 'Váy cưới', '👗'],
-  ['makeup', 'Trang điểm', '💄'], ['aodai', 'Áo dài', '👘'], ['vest', 'Vest chú rể', '🤵'], ['jewelry', 'Trang sức', '💍'],
+  ['makeup', 'Trang điểm', '💄'], ['aodai', 'Áo dài', '👘'], ['vest', 'Vest cưới', '🤵'], ['jewelry', 'Trang sức', '💍'],
   ['honeymoon', 'Tuần trăng mật', '🏝️'], ['home', 'Đồ gia dụng', '🍚'], ['meet', 'Gặp mặt hai họ', '🍵'],
   ['tray', 'Tráp ăn hỏi & bê tráp', '🎁'], ['lantern', 'Gia tiên & rạp', '🏮'], ['car', 'Xe cưới', '🚗'], ['mc', 'MC & ban nhạc', '🎤'],
 ]
 
 export const CATEGORIES = [
-  ['Nhà hàng tiệc cưới', '🏛️', 'venue'], ['Chụp ảnh, váy, makeup', '📸', 'studio'], ['Vest chú rể', '🤵', 'vest'],
+  ['Nhà hàng tiệc cưới', '🏛️', 'venue'], ['Chụp ảnh, váy, makeup', '📸', 'studio'], ['Vest cưới', '🤵', 'vest'],
   ['Áo dài cưới', '👘', 'aodai'], ['Gặp mặt hai họ', '🍵', 'meet'], ['Đồ gia dụng', '🍚', 'home'],
   ['Nhẫn cưới', '💍', 'jewelry'], ['Tuần trăng mật', '🏝️', 'honeymoon'],
 ]
@@ -35,7 +35,7 @@ export const CATEGORIES = [
 // Danh sách tham khảo, KHÔNG phải dữ liệu đã xác minh. Điểm đánh giá, số lượt đánh giá và giá trước đây không có nguồn
 // nên đã bị bỏ (2026-11-16); chỉ giữ tên, loại và khu vực ghi lại để người dùng tự tìm hiểu. Giữ nguyên id vì
 // yêu thích / so sánh / đã chọn / hỏi giá của người dùng tham chiếu tới id này.
-export const VENDOR_NOTE = 'Danh sách tham khảo, chưa được Plan Cưới xác minh. Plan Cưới không liên kết với các đơn vị này và không có giá hay đánh giá của họ. Tên, khu vực có thể đã thay đổi; anh chị tự liên hệ để hỏi giá và xem đánh giá.'
+export const VENDOR_NOTE = 'Danh sách tham khảo, chưa được Plan Cưới xác minh. Plan Cưới không liên kết với các đơn vị này và không có giá hay đánh giá của họ. Tên, khu vực có thể đã thay đổi; hai bạn tự liên hệ để hỏi giá và xem đánh giá.'
 
 export const VENDORS = [
   { id: 1, type: 'venue', name: 'White Palace Phạm Văn Đồng', area: 'Gò Vấp, TP.HCM', img: 1 },

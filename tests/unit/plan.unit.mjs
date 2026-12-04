@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { STAGES } from '../../src/data.js'
-import { currentStage, nextTasks, upcomingExtra, guestName, removeAt, insertAt, deleteExtraTask, restoreExtraTask, listExtra, EXTRA_FILTERS } from '../../src/plan.js'
+import { currentStage, nextTasks, upcomingExtra, upcomingAgenda, guestName, GUEST_SIDES, sideLabel, removeAt, insertAt, deleteExtraTask, restoreExtraTask, listExtra, EXTRA_FILTERS } from '../../src/plan.js'
 import { backFallback, isRootTab, RETIRED_ROUTES, FAKE_ROUTES } from '../../src/nav.js'
 
 test('guestName: stored shape {n}, legacy {name}, plain string (seating regression)', () => {
@@ -95,4 +95,40 @@ test('listExtra: filter by status, sort by due date then priority, keep original
   assert.deepEqual(listExtra([], {}, 'all'), [])
   assert.deepEqual(listExtra(undefined, undefined), [])
   assert.deepEqual(EXTRA_FILTERS, ['open', 'done', 'all'])
+})
+
+test('upcomingAgenda merges /schedule appointments with dated custom tasks (Home ⇄ Schedule, defect 7.1)', () => {
+  const today = new Date(2030, 0, 10)
+  const schedule = [{ id: 7, t: 'Thử váy', d: '2030-01-12' }, { id: 8, t: 'Đã qua', d: '2030-01-01' }, { id: 9, t: 'Hôm nay', d: '2030-01-10' }]
+  const extra = [{ title: 'Đặt cọc', date: '2030-01-12' }, { title: 'Không ngày' }, { title: 'Trễ', date: '2030-01-05' }, { title: 'Xong rồi', date: '2030-01-11' }]
+  const out = upcomingAgenda(extra, schedule, { x3: true }, 10, today)
+  assert.deepEqual(out.map((x) => [x.kind, x.title, x.date, x.overdue]), [
+    ['task', 'Trễ', '2030-01-05', true], // overdue unfinished task first
+    ['appt', 'Hôm nay', '2030-01-10', false],
+    ['appt', 'Thử váy', '2030-01-12', false], // appointment before task on the same day
+    ['task', 'Đặt cọc', '2030-01-12', false],
+  ])
+  assert.deepEqual(out.map((x) => x.key), ['task-2', 'appt-9', 'appt-7', 'task-0'])
+})
+
+test('upcomingAgenda tolerates missing / malformed data and does not mutate inputs', () => {
+  const today = new Date(2030, 0, 10)
+  assert.deepEqual(upcomingAgenda(undefined, undefined, undefined, 5, today), [])
+  assert.deepEqual(upcomingAgenda('x', { a: 1 }, null, 5, today), [])
+  const schedule = [null, { id: 1, d: '2030-02-01' }, { id: 2, t: 'Sai ngày', d: '01/02/2030' }, { id: 3, t: 'Đúng', d: '2030-02-01' }]
+  const copy = JSON.stringify(schedule)
+  assert.deepEqual(upcomingAgenda([], schedule, {}, 5, today).map((x) => x.title), ['Đúng'])
+  assert.equal(JSON.stringify(schedule), copy)
+  assert.equal(upcomingAgenda([], Array.from({ length: 9 }, (_, i) => ({ id: i, t: 'a' + i, d: '2030-03-0' + (i + 1) })), {}, 5, today).length, 5)
+})
+
+test('guest group labels are presentation only: stored values map to neutral labels', () => {
+  assert.deepEqual(GUEST_SIDES.map(([v]) => v), ['Nhà trai', 'Nhà gái', 'Chung'])
+  assert.equal(sideLabel('Nhà trai'), 'Nhóm 1')
+  assert.equal(sideLabel('Nhà gái'), 'Nhóm 2')
+  assert.equal(sideLabel('Chung'), 'Chung')
+  // Unknown or legacy values are shown as stored, never guessed.
+  assert.equal(sideLabel('Khác'), 'Khác')
+  assert.equal(sideLabel(undefined), undefined)
+  for (const [, label] of GUEST_SIDES) assert.doesNotMatch(label, /Hiếu|Trúc|trai|gái|cô dâu|chú rể/)
 })
