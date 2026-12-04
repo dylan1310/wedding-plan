@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarHeart, ChevronRight, Users, Wallet, Store, Mail, FileText, CalendarClock } from 'lucide-react'
+import { CalendarHeart, ChevronRight, Users, Wallet, Store, Mail, FileText, CalendarClock, Music } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { STAGES, daysTo, fmt } from '../data.js'
 import { tapLight } from '../platform/native.js'
@@ -11,6 +11,7 @@ const ACTIONS = [
   ['/guests', 'Khách mời', 'Danh sách và ghi nhận ai sẽ đến', Users],
   ['/budget', 'Ngân sách', 'Dự kiến và thực chi theo hạng mục', Wallet],
   ['/schedule', 'Lịch hẹn', 'Xem váy, thử món, chụp ảnh…', CalendarClock],
+  ['/nhac-cuoi', 'Nhạc cưới', 'Nghe thử và chốt playlist theo chương trình', Music],
   ['/thiep-cuoi', 'Thiệp cưới', 'Làm thiệp và ghi lại khách trả lời', Mail],
   ['/explore', 'Nhà cung cấp', 'Nhà hàng, studio, váy cưới…', Store],
   ['/documents', 'Tài liệu', 'Báo cáo ngân sách, kịch bản, mẫu tin nhắn', FileText],

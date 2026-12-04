@@ -176,7 +176,7 @@ export default function Prep() {
       <div className="card">
         <h3>Cùng chuẩn bị</h3>
         <div className="chips">
-          {[['Khách hai nhà', '/guests'], ['Ngân sách', '/budget'], ['Lịch hẹn', '/schedule'], ['Thiệp cưới', '/thiep-cuoi'], ['Nhà cung cấp đã lưu', '/explore?fav=1']].map(([l, to]) => <Link key={l} to={to} className="chip2">{l}</Link>)}
+          {[['Khách hai nhà', '/guests'], ['Ngân sách', '/budget'], ['Lịch hẹn', '/schedule'], ['Nhạc cưới', '/nhac-cuoi'], ['Thiệp cưới', '/thiep-cuoi'], ['Nhà cung cấp đã lưu', '/explore?fav=1']].map(([l, to]) => <Link key={l} to={to} className="chip2">{l}</Link>)}
         </div>
       </div>
     </div>

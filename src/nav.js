@@ -10,7 +10,7 @@ export const isRootTab = (path) => ROOT_TABS.includes(path.replace(/\/+$/, '') |
 const PARENT = [
   [/^\/(guests\/seating)/, '/guests'],
   [/^\/so-sanh-studio(\/|$)/, '/board'],
-  [/^\/(budget|guests|schedule|my-schedule|couple-vote|couple-diary|vote|diary|documents|board|kim-lau|xem-tuoi-vo-chong)(\/|$)/, '/prep'],
+  [/^\/(budget|guests|schedule|my-schedule|couple-vote|couple-diary|vote|diary|documents|board|kim-lau|xem-tuoi-vo-chong|nhac-cuoi)(\/|$)/, '/prep'],
   [/^\/(thiep-cuoi|invitation)(\/|$)/, '/prep'],
   [/^\/(vendor|venue|studio|product|vendors|compare|favorites|search|cam-nang|blog|magazine|taste)(\/|$)/, '/explore'],
   [/^\/(settings|profile|privacy|terms|location-terms|chinh-sach-bien-tap|account-deletion|help|faq|tutorial|quote|my-inquiries|gioi-thieu)(\/|$)/, '/me'],

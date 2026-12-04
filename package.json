@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "playwright test",
     "test:smoke": "playwright test tests/smoke.spec.js",
-    "test:unit": "node --test tests/unit/backup.unit.mjs tests/unit/backupmerge.unit.mjs tests/unit/datasafety.unit.mjs tests/unit/lifecycle.unit.mjs tests/unit/plan.unit.mjs tests/unit/draft.unit.mjs tests/unit/draftsafety.unit.mjs"
+    "test:unit": "node --test tests/unit/backup.unit.mjs tests/unit/backupmerge.unit.mjs tests/unit/datasafety.unit.mjs tests/unit/lifecycle.unit.mjs tests/unit/plan.unit.mjs tests/unit/draft.unit.mjs tests/unit/draftsafety.unit.mjs tests/unit/music.unit.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^8.1.2",

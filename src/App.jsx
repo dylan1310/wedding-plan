@@ -21,6 +21,7 @@ import { Profile, AccountDeletion, Schedule, Board, Invitations, InvitationEdit,
 import Studios from './pages/Studios.jsx'
 import { Seating } from './pages/More.jsx'
 import { COUPLE } from './couple.js'
+import Music from './pages/Music.jsx'
 
 // Couple wordmark: short names with a serif italic ampersand. Names come from couple.js only.
 const Wordmark = () => <span className="wordmark">{COUPLE.shortA}<i>&amp;</i>{COUPLE.shortB}</span>
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/mypage" element={<Me />} />
           <Route path="/account-deletion" element={<AccountDeletion />} />
           <Route path="/schedule" element={<Schedule />} />
+          <Route path="/nhac-cuoi" element={<Music />} />
           <Route path="/my-schedule" element={<Schedule />} />
           <Route path="/board" element={<Board />} />
           <Route path="/so-sanh-studio" element={<Studios />} />

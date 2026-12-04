@@ -17,6 +17,7 @@ const SECTIONS = [
     ['Ngân sách', 'Dự kiến và thực chi', '/budget'],
     ['Lịch hẹn', 'Xem váy, thử món, chụp ảnh…', '/schedule'],
     ['Tài liệu chuẩn bị cưới', 'Báo cáo ngân sách, lịch trình, kịch bản MC, mẫu tin nhắn', '/documents'],
+    ['Nhạc cưới', 'Nghe thử, chốt playlist theo từng mục của tiệc', '/nhac-cuoi'],
     ['Thiệp cưới', 'Làm thiệp xem trên máy, ghi khách xác nhận', '/thiep-cuoi'],
   ]],
   ['Ứng dụng', [
