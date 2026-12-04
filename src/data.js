@@ -1,4 +1,5 @@
 import { PREWEDDING_STUDIOS } from './studios.js'
+import { STOCK_PHOTOS } from './vendorPhotos.js'
 export const STAGES = [
   { id: 1, title: 'Bắt đầu chuẩn bị đám cưới', from: 365, to: 183, tasks: [
     'Thống nhất ngân sách và quy mô tiệc', 'Chọn ngày cưới (xem ngày tốt, tuổi)', 'Hai bên gia đình gặp mặt, bàn kế hoạch',
@@ -60,6 +61,7 @@ export const VENDORS = [
 ]
 
 // Studio pre-wedding từ cẩm nang Canva (src/studios.js), id 101+.
+for (const v of VENDORS) if (STOCK_PHOTOS[v.id]) v.stock = STOCK_PHOTOS[v.id]
 VENDORS.push(...PREWEDDING_STUDIOS)
 
 export const TIPS = [

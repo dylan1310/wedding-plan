@@ -108,6 +108,10 @@ export function VendorDetail() {
         <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
         <p>{v.area}</p>
+        {v.stock && <figure style={{ margin: '8px 0' }} data-testid="vendor-stock">
+          <img src={v.stock.src} alt="Ảnh minh họa, không phải ảnh của nhà cung cấp" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
+          <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>Ảnh minh họa, không phải ảnh của {v.name}. Ảnh: <a className="link" href={v.stock.profile + '?utm_source=plan_cuoi&utm_medium=referral'} target="_blank" rel="noopener noreferrer">{v.stock.user}</a> trên <a className="link" href="https://unsplash.com/?utm_source=plan_cuoi&utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a>.</figcaption>
+        </figure>}
         {v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
         {v.source === 'prewedding' && <section aria-label="Gói chụp" data-testid="vendor-pkgs">
           {v.address && <p style={{ margin: '4px 0' }}>Địa chỉ: {v.address}</p>}

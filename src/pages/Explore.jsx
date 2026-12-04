@@ -23,6 +23,7 @@ export default function Explore() {
   const Card = (v) => (
     <div className="vcard" key={v.id}>
       {v.photos?.length ? <Link to={'/vendor/' + v.id} aria-label={'Xem ' + v.name} className="vimg" style={{ padding: 0, overflow: 'hidden' }}><img src={v.photos[0]} alt={'Ảnh concept của ' + v.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /></Link> :
+        v.stock ? <div className="vimg" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}><img src={v.stock.src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /><span style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: 'rgba(0,0,0,.55)', color: '#fff' }}>Ảnh minh họa</span></div> :
         <div className="vimg" aria-hidden="true">{(() => { const I = catIcon(v.type); return <I size={36} strokeWidth={1.5} /> })()}</div>}
       <div className="vbody">
         <div className="m">{LABEL[v.type]} · {v.area}</div>

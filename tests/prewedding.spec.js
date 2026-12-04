@@ -15,7 +15,7 @@ test('studio detail shows fanpage, source and every package with its price', asy
   await expect(page.locator('main')).toContainText('Như Quỳnh')
   const photos = page.getByTestId('vendor-photos').locator('img')
   await expect(photos).toHaveCount(v.photos.length)
-  for (const img of await photos.all()) await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth)).toBeGreaterThan(0)
+  for (const img of await photos.all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0) }
   const pkgs = page.getByTestId('vendor-pkgs')
   await expect(pkgs.getByTestId('pkg-row')).toHaveCount(v.pkgs.length)
   await expect(pkgs).toContainText(fmt(v.priceFrom))
@@ -58,4 +58,12 @@ test('Board tracks every pre-wedding studio; status persists and filters', async
   await expect(page.getByTestId('prewedding-tracker')).toContainText('từ ' + fmt(v.priceFrom))
   await page.getByTestId('open-studio-compare').click()
   await expect(page).toHaveURL(/\/so-sanh-studio$/)
+})
+
+test('reference vendor shows a stock photo labelled as illustration with credit', async ({ page }) => {
+  await page.goto('/vendor/1')
+  const fig = page.getByTestId('vendor-stock')
+  await expect(fig).toContainText('Ảnh minh họa')
+  await expect(fig.getByRole('link', { name: 'Unsplash' })).toBeVisible()
+  await expect.poll(() => fig.locator('img').evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0)
 })

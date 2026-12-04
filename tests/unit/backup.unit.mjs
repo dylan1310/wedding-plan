@@ -121,3 +121,14 @@ test('pre-wedding packages: valid kind, positive VND price, priceFrom is the min
   assert.equal(n, 94)
   assert.ok(STUDIO_QUESTIONS.length >= 5)
 })
+
+// Ảnh minh họa Unsplash cho 18 nhà cung cấp tham khảo: đủ, file có thật, có tác giả.
+test('reference vendors have an existing stock photo with an author', async () => {
+  const { VENDORS } = await import('../../src/data.js')
+  const base = VENDORS.filter((v) => v.source !== 'prewedding')
+  for (const v of base) {
+    assert.ok(v.stock, v.name)
+    assert.ok(existsSync(new URL('../../public' + v.stock.src, import.meta.url)), v.stock.src)
+    assert.match(v.stock.profile, /^https:\/\/unsplash\.com\/@\w/)
+  }
+})
