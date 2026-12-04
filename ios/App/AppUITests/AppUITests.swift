@@ -498,4 +498,84 @@ final class AppUITests: XCTestCase {
         scrollTo(del); del.tap()
         XCTAssertTrue(again.waitForNonExistence(timeout: 10), "Không xoá được khách thử")
     }
+
+    // MARK: - Demo trên Simulator (mục H của APP_COMPLETION_REPORT): xoay màn hình, status bar, rung.
+
+    // Thanh trạng thái lấy từ SpringBoard; nếu iOS không đưa ra thì dùng chiều cao mặc định theo loại máy.
+    func statusBarBottom(_ fallback: CGFloat) -> CGFloat {
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard").statusBars.firstMatch
+        return sb.exists && sb.frame.height > 0 ? sb.frame.maxY : fallback
+    }
+
+    // iPhone chỉ hỗ trợ dọc (Info.plist): xoay máy sang ngang thì cửa sổ app vẫn phải dọc.
+    // Chờ ngược (inverted): fail nếu trong 3 giây cửa sổ chuyển sang ngang.
+    func testIPhoneStaysPortraitWhenRotated() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { throw XCTSkip("Chỉ áp dụng cho iPhone") }
+        launchFresh()
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let win = app.windows.firstMatch
+        let turned = expectation(for: NSPredicate { _, _ in win.frame.width > win.frame.height }, evaluatedWith: nil)
+        turned.isInverted = true
+        wait(for: [turned], timeout: 3)
+        snap("iphone-rotated-left")
+        XCTAssertLessThan(win.frame.width, win.frame.height, "Cửa sổ app xoay ngang trên iPhone: \(win.frame)")
+        XCTAssertTrue(tabBar().exists, "Mất thanh điều hướng sau khi xoay")
+    }
+
+    // iPad: đủ bốn hướng; ở mỗi hướng nội dung thanh trên cùng không nằm dưới thanh trạng thái.
+    func testIPadAllOrientationsClearStatusBar() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("Chỉ áp dụng cho iPad") }
+        launchFresh()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        let win = app.windows.firstMatch
+        let cases: [(UIDeviceOrientation, String, Bool)] = [(.portrait, "portrait", false), (.landscapeLeft, "landscape-left", true), (.portraitUpsideDown, "portrait-upside-down", false), (.landscapeRight, "landscape-right", true)]
+        for (o, name, wide) in cases {
+            XCUIDevice.shared.orientation = o
+            let shaped = expectation(for: NSPredicate { _, _ in (win.frame.width > win.frame.height) == wide }, evaluatedWith: nil)
+            wait(for: [shaped], timeout: 10)
+            let top = landmark("Thanh trên cùng")
+            XCTAssertTrue(top.waitForExistence(timeout: 10), "Thiếu thanh trên cùng (\(name))")
+            let first = top.descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@", [XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue])).firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 5), "Thanh trên cùng không có nội dung (\(name))")
+            let bar = statusBarBottom(24)
+            snap("ipad-\(name)")
+            XCTAssertGreaterThanOrEqual(first.frame.minY, bar, "\(name): nội dung thanh trên cùng nằm dưới thanh trạng thái (y=\(first.frame.minY), thanh=\(bar))")
+        }
+    }
+
+    // Chụp từng tab chính để xem chữ trên thanh trạng thái có đọc được không; ảnh do người/agent xem.
+    func testCaptureMainTabsForStatusBarReview() {
+        launchFresh()
+        for (t, heading) in [("Trang chủ", nil), ("Chuẩn bị", "Chuẩn bị cưới"), ("Khám phá", "Khám phá"), ("Hỏi Hoa", nil), ("Của tôi", "Của tôi")] as [(String, String?)] {
+            let el = tab(t)
+            XCTAssertTrue(el.waitForExistence(timeout: 10), "Thiếu tab \(t)")
+            el.tap()
+            if let h = heading { XCTAssertTrue(mainContent().staticTexts[h].firstMatch.waitForExistence(timeout: 10), "Không thấy trang \(h)") }
+            snap("statusbar-\(t)")
+        }
+    }
+
+    // Rung: script khởi động app bằng `simctl launch --stdout` (để bắt log "To Native -> Haptics"), test chỉ gắn vào
+    // app đang chạy (activate, không khởi động lại), đánh dấu xong một việc ở Chuẩn bị rồi bỏ đánh dấu.
+    // Script đếm số lệnh Haptics trong stdout. Chạy riêng, chỉ khi HAPTICS_DEMO=1.
+    func testHapticsDemoTickPrepTask() throws {
+        guard ProcessInfo.processInfo.environment["HAPTICS_DEMO"] == "1" else { throw XCTSkip("Chỉ chạy trong demo rung (HAPTICS_DEMO=1)") }
+        app.activate()
+        XCTAssertTrue(tabBar().waitForExistence(timeout: 20), "App chưa sẵn sàng")
+        tab("Chuẩn bị").tap()
+        XCTAssertTrue(mainContent().staticTexts["Chuẩn bị cưới"].firstMatch.waitForExistence(timeout: 10))
+        let types = [XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.checkBox.rawValue]
+        let chips = ["Ngày đã chọn", "Tất cả việc riêng", "Chưa xong", "Đã xong", "Tất cả"]
+        let all = mainContent().descendants(matching: .any).matching(NSPredicate(format: "elementType IN %@ AND NOT (label MATCHES %@) AND NOT (label IN %@)", types, "^[0-9]+/[0-9]+.*", chips))
+        XCTAssertTrue(all.firstMatch.waitForExistence(timeout: 10), "Không thấy việc nào để đánh dấu")
+        guard let task = all.allElementsBoundByIndex.first(where: { !isOn($0) && !$0.label.isEmpty }) else { return XCTFail("Không còn việc chưa xong") }
+        let label = task.label
+        scrollTo(task); XCTAssertTrue(inSafeArea(task), "Việc '\(label)' không vào vùng bấm an toàn")
+        task.tap()
+        XCTAssertTrue(waitOn(toggleControl(label), true), "Không đánh dấu xong được")
+        let again = toggleControl(label)
+        scrollTo(again); again.tap()
+        XCTAssertTrue(waitOn(toggleControl(label), false), "Không bỏ đánh dấu được")
+    }
 }
