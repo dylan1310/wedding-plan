@@ -44,7 +44,7 @@ export default function BackupCard() {
     setBusy(true)
     const r = await wipeAllData()
     if (!r.ok) { setBusy(false); return bad('Chưa xoá được hết dữ liệu (bộ nhớ thiết bị báo lỗi). Hãy thử lại.') }
-    location.href = '/'
+    location.href = import.meta.env.BASE_URL
   }
   const exportNow = async () => {
     setBusy(true); setMsg({ ok: true, t: 'Đang tạo tệp sao lưu…' })

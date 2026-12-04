@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component {
         <h3>Trang này gặp lỗi khi hiển thị</h3>
         <p style={{ margin: '8px 0' }}>Dữ liệu đã lưu của hai bạn không bị thay đổi. Có thể quay về trang chủ hoặc tải lại ứng dụng.</p>
         <div className="chips">
-          <a className="btn sm" href="/">Về trang chủ</a>
+          <a className="btn sm" href={import.meta.env.BASE_URL}>Về trang chủ</a>
           <button className="btn sm" style={{ background: 'var(--mut)' }} onClick={() => location.reload()}>Tải lại</button>
         </div>
       </div></div>

@@ -17,7 +17,7 @@ initStorage().then(
 ).then((r) => {
   const root = createRoot(document.getElementById('root'))
   if (r?.error) return root.render(<StorageUnavailable />)
-  root.render(<BrowserRouter><Provider><App /></Provider></BrowserRouter>)
+  root.render(<BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/+$/, '') || '/'}><Provider><App /></Provider></BrowserRouter>)
   // Chỉ khi kho mở được và app đã render: đăng ký vòng đời (không chặn render). Đăng ký lỗi không làm mất dữ liệu
   // (store vẫn ghi ngay khi dữ liệu đổi) nhưng phải hiện rõ trong console để chẩn đoán.
   registerLifecycle().catch((e) => console.error('[lifecycle] đăng ký thất bại:', e, e?.cause))

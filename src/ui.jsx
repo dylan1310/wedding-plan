@@ -1,7 +1,7 @@
 // Shared UI primitives: in-app confirm dialog, toast (with optional Undo), empty state, Back.
 // Kept deliberately small — no new dependencies, plain React + lucide icons.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft, X } from 'lucide-react'
 import { backFallback } from './nav.js'
 
@@ -98,11 +98,12 @@ export function EmptyState({ icon: Icon, title, children, action }) {
 // Back: history back when this tab navigated here, otherwise a sensible parent route (deep links, cold start).
 export function useBack() {
   const nav = useNavigate()
+  const { pathname } = useLocation()
   return useCallback(() => {
     const idx = window.history.state && window.history.state.idx
     if (typeof idx === 'number' && idx > 0) nav(-1)
-    else nav(backFallback(window.location.pathname), { replace: true })
-  }, [nav])
+    else nav(backFallback(pathname), { replace: true })
+  }, [nav, pathname])
 }
 
 export function BackButton({ label = 'Quay lại' }) {

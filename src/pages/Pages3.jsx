@@ -92,7 +92,7 @@ export function AccountDeletion() {
     const r = await wipeAllData(); clearAi()
     const keysOk = await flushStorage()
     if (!r.ok || !keysOk) { setBusy(false); return setErr('Chưa xoá được hết dữ liệu (bộ nhớ thiết bị báo lỗi). Hãy thử lại.') }
-    location.href = '/'
+    location.href = import.meta.env.BASE_URL
   }
   return (
     <div className="page"><Back title="Xoá toàn bộ dữ liệu trên thiết bị" />
