@@ -2,15 +2,15 @@
 
 import { GROUP_PATHS } from './groups.js'
 
-// Trang gốc: không có nút quay lại. Gồm 6 trang nhóm nhà cung cấp (mục menu riêng trên desktop).
-export const ROOT_TABS = ['/', '/prep', '/explore', ...GROUP_PATHS, '/me']
+// Trang gốc (các nút trên thanh menu): không có nút quay lại. Gồm 6 trang nhóm nhà cung cấp (mục menu riêng trên desktop).
+export const ROOT_TABS = ['/', '/prep', '/nhac-cuoi', '/explore', ...GROUP_PATHS, '/me']
 
 export const isRootTab = (path) => ROOT_TABS.includes(path.replace(/\/+$/, '') || '/')
 
 const PARENT = [
   [/^\/(guests\/seating)/, '/guests'],
   [/^\/so-sanh-studio(\/|$)/, '/board'],
-  [/^\/(budget|guests|schedule|my-schedule|couple-vote|couple-diary|vote|diary|documents|board|kim-lau|xem-tuoi-vo-chong|nhac-cuoi)(\/|$)/, '/prep'],
+  [/^\/(budget|guests|schedule|my-schedule|couple-vote|couple-diary|vote|diary|documents|board|kim-lau|xem-tuoi-vo-chong)(\/|$)/, '/prep'],
   [/^\/(thiep-cuoi|invitation)(\/|$)/, '/prep'],
   [/^\/(vendor|venue|studio|product|vendors|compare|favorites|search|cam-nang|blog|magazine|taste)(\/|$)/, '/explore'],
   [/^\/(settings|profile|privacy|terms|location-terms|chinh-sach-bien-tap|account-deletion|help|faq|tutorial|quote|my-inquiries|gioi-thieu)(\/|$)/, '/me'],

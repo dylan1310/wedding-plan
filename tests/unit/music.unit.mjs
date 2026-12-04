@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { SLOTS, CORE_SLOTS, SONGS, SUGGEST, songById, slotSongs, togglePick, movePick, parseSongUrl, embedUrl, openUrl, playlistText } from '../../src/music.js'
 import { mergeStateReport } from '../../src/backup.js'
-import { backFallback } from '../../src/nav.js'
+import { isRootTab } from '../../src/nav.js'
 
 test('9 program slots in order, recommended extras after them, unique ids', () => {
   assert.equal(CORE_SLOTS.length, 9)
@@ -83,4 +83,4 @@ test('backup merge keeps music picks and user songs from both sides', () => {
   assert.equal(r.conflicts.find((c) => c.group === 'musicPicks').keys[0], 'mc')
 })
 
-test('Back from /nhac-cuoi goes to Chuẩn bị', () => assert.equal(backFallback('/nhac-cuoi'), '/prep'))
+test('/nhac-cuoi is a bottom-nav tab (no Back button)', () => assert.ok(isRootTab('/nhac-cuoi')))

@@ -39,10 +39,10 @@ test('favourite makeup artist is marked and listed first', async ({ page }) => {
   await expect(first.getByTestId('fav-badge')).toBeVisible()
 })
 
-test('mobile bar has 4 items; group pages highlight Nhà cung cấp', async ({ page }) => {
+test('mobile bar has 5 items; group pages highlight Nhà cung cấp', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto('/hoa')
   const visible = page.locator('aside a:visible')
-  await expect(visible).toHaveCount(4)
+  await expect(visible).toHaveCount(5)
   await expect(page.locator('aside a.nav.hub')).toHaveClass(/\bon\b/)
 })
