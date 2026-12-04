@@ -5,12 +5,12 @@ const site = (url) => ({ label: 'Website chính thức', url })
 
 export default [
   { id: 601, slug: 't-phuthe', n: 9, name: 'Cưới Hỏi Phu Thê', area: 'Quận 3, TP.HCM',
-    address: '613 Nguyễn Đình Chiểu, Phường 2, Quận 3, TP.HCM', phone: '0906 646 692',
+    address: '756 Nguyễn Đình Chiểu, Phường 1, Quận 3, TP.HCM', phone: '0906 646 692',
     website: 'https://cuoihoiphuthe.com/', fanpage: 'https://www.facebook.com/cuoihoiphuthue',
     about: 'Dịch vụ cưới hỏi trọn gói, nhận làm tráp lễ ăn hỏi (5 tráp truyền thống, thêm bớt theo nhu cầu nhà mình). Hợp khi muốn một nơi lo phần lễ vật.',
     facts: ['Tráp lễ ăn hỏi, có thể thêm bớt số tráp'],
     pros: ['Trọn gói gia tiên và mâm quả, trang trí trẻ trung', 'Lắp đặt đúng giờ; giá hợp lý'],
-    cons: ['Một số đánh giá thấp không ghi lý do: đọc kỹ hợp đồng', 'Maps ghi 756 Nguyễn Đình Chiểu: gọi xác nhận địa chỉ'],
+    cons: ['Một số đánh giá thấp không ghi lý do: đọc kỹ hợp đồng'],
     src: [site('https://cuoihoiphuthe.com/'), T, { label: 'Google Maps: nhận xét của khách', url: 'https://www.google.com/maps/place/Trang+Tr%C3%AD+Gia+Ti%C3%AAn,+C%C6%B0%E1%BB%9Bi+H%E1%BB%8Fi,+M%C3%A2m+Qu%E1%BA%A3+C%C6%B0%E1%BB%9Bi+Tr%E1%BB%8Dn+G%C3%B3i+PhutheWedding/@10.7671856,106.6793065,17z' }] },
   { id: 602, slug: 't-longphung', n: 9, name: 'Cưới Hỏi Long Phụng', area: 'Quận 3, TP.HCM',
     address: '585/4 Nguyễn Đình Chiểu, Phường 2, Quận 3, TP.HCM', phone: '0906 602 577',
