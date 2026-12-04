@@ -5,8 +5,7 @@ import { useUi } from '../ui.jsx'
 import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 import { displayName } from '../couple.js'
-import { PREWEDDING_GUIDE } from '../studios.js'
-import { PackageTable, SourceNote } from './Studios.jsx'
+import StudioDetail from './StudioDetail.jsx'
 
 const dateStr = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : '[ngày cưới]')
 const who = (s) => displayName(s.name)
@@ -113,21 +112,7 @@ export function VendorDetail() {
           <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>Ảnh minh họa, không phải ảnh của {v.name}. Ảnh: <a className="link" href={v.stock.profile + '?utm_source=plan_cuoi&utm_medium=referral'} target="_blank" rel="noopener noreferrer">{v.stock.user}</a> trên <a className="link" href="https://unsplash.com/?utm_source=plan_cuoi&utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a>.</figcaption>
         </figure>}
         {v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
-        {v.source === 'prewedding' && <section aria-label="Gói chụp" data-testid="vendor-pkgs">
-          {v.address && <p style={{ margin: '4px 0' }}>Địa chỉ: {v.address}</p>}
-          {v.phone && <p style={{ margin: '4px 0' }}>Điện thoại: {v.phone.split('·').map((n, i) => <span key={n}>{i > 0 && ' · '}<a className="link" href={'tel:' + n.replace(/\D/g, '')}>{n.trim()}</a></span>)}</p>}
-          {v.note && <p style={{ margin: '4px 0' }}>{v.note}</p>}
-          {v.photos?.length > 0 && <figure style={{ margin: '12px 0' }} data-testid="vendor-photos">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
-              {v.photos.map((src, i) => <a key={src} href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={'Ảnh concept ' + (i + 1) + ' của ' + v.name} loading="lazy" style={{ width: '100%', aspectRatio: v.photos.length === 1 ? 'auto' : '3 / 4', objectFit: 'cover', borderRadius: 8, display: 'block' }} /></a>)}
-            </div>
-            <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>Ảnh: {v.name} (<a className="link" href={v.link} target="_blank" rel="noopener noreferrer">fanpage</a>), qua cẩm nang của {PREWEDDING_GUIDE.author}.</figcaption>
-          </figure>}
-          <h2 style={{ fontSize: 18, margin: '12px 0 4px' }}>Gói chụp ({v.pkgs.length})</h2>
-          <PackageTable rows={v.pkgs} showStudio={false} />
-          <SourceNote />
-          <p className="muted" style={{ fontSize: 14 }}>Thêm ảnh và bảng giá gốc: trang {v.page} của <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">cẩm nang</a>. <Link className="link" to="/so-sanh-studio">So sánh với các studio khác</Link></p>
-        </section>}
+        {v.source === 'prewedding' && <StudioDetail v={v} />}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
         <div className="chips">
           <button className="btn sm secondary" aria-pressed={fav} onClick={() => toggle('favs')}>{fav ? 'Đã yêu thích' : 'Yêu thích'}</button>

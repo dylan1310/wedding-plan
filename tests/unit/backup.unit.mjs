@@ -117,6 +117,7 @@ test('pre-wedding packages: valid kind, positive VND price, priceFrom is the min
     assert.equal(v.priceFrom, Math.min(...v.pkgs.map((k) => k.price)), v.name)
     assert.ok(v.photos.length > 0, v.name + ' photos')
     for (const p of v.photos) assert.ok(existsSync(new URL('../../public' + p, import.meta.url)), p)
+    for (const p of v.sheets) assert.ok(existsSync(new URL("../../public" + p, import.meta.url)), p)
   }
   assert.equal(n, 94)
   assert.ok(STUDIO_QUESTIONS.length >= 5)
