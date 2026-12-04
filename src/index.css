@@ -164,6 +164,7 @@ a.row:hover{color:var(--brand-strong)}
 .vimg{height:110px;display:grid;place-items:center;font-size:40px;color:var(--ink-3);background:var(--surface-2);border-bottom:1px solid var(--line)}
 .vbody{padding:12px;font-size:var(--fs-sm);flex:1;display:flex;flex-direction:column}
 .vbody .t{font-weight:600;font-size:var(--fs-md);margin:4px 0;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.vbody a.t:hover{text-decoration:underline}
 .vbody .m{color:var(--ink-3)}
 .vact{display:flex;gap:8px;margin-top:auto;padding-top:10px}
 .vact .btn{flex:1;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);padding:8px;font-size:var(--fs-sm);border-radius:10px;min-height:44px}

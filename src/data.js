@@ -37,7 +37,7 @@ export const CATEGORIES = [
 // Danh sách tham khảo, KHÔNG phải dữ liệu đã xác minh. Điểm đánh giá, số lượt đánh giá và giá trước đây không có nguồn
 // nên đã bị bỏ (2026-11-16); chỉ giữ tên, loại và khu vực ghi lại để người dùng tự tìm hiểu. Giữ nguyên id vì
 // yêu thích / so sánh / đã chọn / hỏi giá của người dùng tham chiếu tới id này.
-export const VENDOR_NOTE = 'Danh sách tham khảo, chưa được Plan Cưới xác minh. Plan Cưới không liên kết với các đơn vị này và không có giá hay đánh giá của họ. Tên, khu vực có thể đã thay đổi; hai bạn tự liên hệ để hỏi giá và xem đánh giá.'
+export const VENDOR_NOTE = 'Danh sách tham khảo, chưa được Plan Cưới xác minh. Plan Cưới không liên kết với các đơn vị này và chỉ ghi thông tin tìm được kèm nguồn. Tên, khu vực có thể đã thay đổi; hai bạn tự liên hệ để hỏi giá và xem đánh giá.'
 
 export const VENDORS = [
   { id: 1, type: 'venue', name: 'White Palace Phạm Văn Đồng', area: 'Gò Vấp, TP.HCM', img: 1 },

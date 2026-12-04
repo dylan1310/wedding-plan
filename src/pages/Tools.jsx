@@ -5,6 +5,7 @@ import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, EXPLORE_CATS, fmt } from '../data.js'
 import { useUi, EmptyState } from '../ui.jsx'
 import { tapLight } from '../platform/native.js'
+import { insightFor } from '../insights.js'
 import { guestName, removeAt, insertAt, GUEST_SIDES, sideLabel } from '../plan.js'
 
 const SIDE_OPTIONS = GUEST_SIDES.map(([v, l]) => <option key={v} value={v}>{l}</option>)
@@ -124,6 +125,7 @@ export function Guests() {
   )
 }
 
+const bullets = (a) => a.length ? <ul style={{ margin: 0, paddingLeft: 16 }}>{a.map((t) => <li key={t}>{t}</li>)}</ul> : '—'
 const TYPE_LABEL = Object.fromEntries(EXPLORE_CATS.map(([k, l]) => [k, l]))
 export function Compare() {
   const { s } = useStore()
@@ -136,8 +138,13 @@ export function Compare() {
           <table className="tbl">
             <thead><tr><th></th>{list.map((v) => <th key={v.id}>{v.name}</th>)}</tr></thead>
             <tbody>
-              {[['Loại', (v) => TYPE_LABEL[v.type] || v.type], ['Khu vực', (v) => v.area], ['Giá, đánh giá', () => 'Chưa có, hai bạn tự hỏi']].map(([l, f]) => (
-                <tr key={l}><td><b>{l}</b></td>{list.map((v) => <td key={v.id}>{f(v)}</td>)}</tr>
+              {[['Loại', (v) => TYPE_LABEL[v.type] || v.type], ['Khu vực', (v) => v.area],
+                ['Giá tham khảo', (v) => insightFor(v).price || 'Chưa có, hai bạn tự hỏi'],
+                ['Điểm mạnh', (v) => bullets(insightFor(v).pros)], ['Cần hỏi kỹ', (v) => bullets(insightFor(v).cons)],
+                ['Concept', (v) => { const n = insightFor(v); return n.tags.length ? n.tags.join(', ') : '—' }],
+                ['Nguồn', (v) => { const n = insightFor(v); return n.src.length ? n.src.map((x, i) => <span key={x.url}>{i > 0 && ' · '}<a className="link" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></span>) : 'Chưa tìm được nguồn' }],
+              ].map(([l, f]) => (
+                <tr key={l}><td><b>{l}</b></td>{list.map((v) => <td key={v.id} style={{ verticalAlign: 'top' }}>{f(v)}</td>)}</tr>
               ))}
             </tbody>
           </table>

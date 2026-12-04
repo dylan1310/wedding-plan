@@ -3,7 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { Heart, Scale, Search, SlidersHorizontal, Check } from 'lucide-react'
 import { catIcon } from '../icons.js'
 import { useStore } from '../store.jsx'
-import { VENDORS, VENDOR_NOTE, EXPLORE_CATS } from '../data.js'
+import { VENDORS, VENDOR_NOTE, EXPLORE_CATS, fmt } from '../data.js'
 
 const LABEL = Object.fromEntries(EXPLORE_CATS.map(([k, l]) => [k, l]))
 
@@ -22,12 +22,15 @@ export default function Explore() {
 
   const Card = (v) => (
     <div className="vcard" key={v.id}>
-      {v.photos?.length ? <Link to={'/vendor/' + v.id} aria-label={'Xem ' + v.name} className="vimg" style={{ padding: 0, overflow: 'hidden' }}><img src={v.photos[0]} alt={'Ảnh concept của ' + v.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /></Link> :
-        v.stock ? <div className="vimg" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}><img src={v.stock.src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /><span style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: 'rgba(0,0,0,.55)', color: '#fff' }}>Ảnh minh họa</span></div> :
-        <div className="vimg" aria-hidden="true">{(() => { const I = catIcon(v.type); return <I size={36} strokeWidth={1.5} /> })()}</div>}
+      <Link to={'/vendor/' + v.id} tabIndex={-1} aria-hidden="true" title={'Xem chi tiết ' + v.name} style={{ display: 'block', color: 'inherit' }}>
+        {v.photos?.length ? <div className="vimg" style={{ padding: 0, overflow: 'hidden' }}><img src={v.photos[0]} alt={'Ảnh concept của ' + v.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /></div> :
+          v.stock ? <div className="vimg" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}><img src={v.stock.src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /><span style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: 'rgba(0,0,0,.55)', color: '#fff' }}>Ảnh minh họa</span></div> :
+          <div className="vimg" aria-hidden="true">{(() => { const I = catIcon(v.type); return <I size={36} strokeWidth={1.5} /> })()}</div>}
+      </Link>
       <div className="vbody">
         <div className="m">{LABEL[v.type]} · {v.area}</div>
-        <div className="t">{v.name}</div>
+        <Link className="t" to={'/vendor/' + v.id} title={'Xem chi tiết ' + v.name} style={{ color: 'inherit', textDecoration: 'none' }}>{v.name}</Link>
+        {v.priceFrom && <div className="m" style={{ marginTop: 2 }}>Từ {fmt(v.priceFrom)} · {v.pkgs.length} gói</div>}
         <div className="m" style={{ marginTop: 2 }}>Tham khảo · chưa xác minh</div>
         <div className="vact">
           <button className={'btn' + (s.compare.includes(v.id) ? ' on' : '')} onClick={() => tog('compare', v.id)}><Scale size={13} style={{ verticalAlign: -2 }} /> So sánh</button>

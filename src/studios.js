@@ -2,7 +2,7 @@
 // (tác giả Như Quỳnh), đọc ngày 2026-12-04. Giá và gói chụp chép từ ảnh bảng giá trong cẩm nang (trang ghi ở `page`):
 // hai bạn yêu cầu đưa vào để so sánh. Đây là giá studio công bố lúc làm cẩm nang (khoảng tháng 8), chưa được
 // Plan Cưới xác minh, có thể đã đổi: luôn hỏi lại studio trước khi chốt.
-// Ảnh concept thuộc bản quyền của studio nên không chép vào app: xem trong cẩm nang hoặc fanpage.
+// Ảnh concept và ảnh bảng giá gốc chép từ cẩm nang (studio đồng ý quảng bá miễn phí), luôn ghi nguồn fanpage.
 // id bắt đầu từ 101 để không trùng danh sách tham khảo cũ (1–18). Không đổi id: trạng thái theo dõi lưu theo id.
 export const PREWEDDING_GUIDE = {
   title: 'Tổng hợp 30+ studio pre-wedding tại SG',
@@ -217,11 +217,15 @@ const LIST = [
 const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/'
 const PHOTO_COUNT = { 101: 4, 102: 4, 103: 4, 104: 1, 105: 4, 106: 4, 107: 4, 108: 4, 109: 4, 110: 4, 111: 4, 112: 4, 113: 4, 114: 4, 115: 4, 116: 4, 117: 4, 118: 4, 119: 4, 120: 4, 121: 4, 122: 4, 123: 4, 124: 3, 125: 4 }
 
+// Số ảnh bảng giá gốc (public/studios/<id>-bg-<n>.jpg). SEOA không có bảng giá trong cẩm nang.
+const SHEET_COUNT = { 101: 3, 102: 4, 103: 5, 104: 3, 105: 1, 106: 2, 107: 3, 108: 2, 109: 2, 110: 4, 111: 2, 112: 4, 113: 2, 114: 2, 115: 3, 116: 2, 117: 2, 118: 2, 119: 2, 120: 2, 121: 3, 122: 1, 123: 0, 124: 4, 125: 4 }
+
 export const PREWEDDING_STUDIOS = LIST.map(({ name, link, ...rest }, i) => ({
   id: 101 + i, type: 'studio', name, area: 'TP.HCM', img: (i % 12) + 1, link, source: 'prewedding',
   ...rest,
   priceFrom: Math.min(...rest.pkgs.map((x) => x.price)),
   photos: Array.from({ length: PHOTO_COUNT[101 + i] }, (_, n) => BASE + 'studios/' + (101 + i) + '-' + (n + 1) + '.jpg'),
+  sheets: Array.from({ length: SHEET_COUNT[101 + i] }, (_, n) => BASE + 'studios/' + (101 + i) + '-bg-' + (n + 1) + '.jpg'),
 }))
 
 // Câu hỏi nên hỏi trước khi chốt studio (tóm tắt từ trang cuối cẩm nang).
