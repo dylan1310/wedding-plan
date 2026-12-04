@@ -113,10 +113,16 @@ export function VendorDetail() {
           {v.address && <p style={{ margin: '4px 0' }}>Địa chỉ: {v.address}</p>}
           {v.phone && <p style={{ margin: '4px 0' }}>Điện thoại: {v.phone.split('·').map((n, i) => <span key={n}>{i > 0 && ' · '}<a className="link" href={'tel:' + n.replace(/\D/g, '')}>{n.trim()}</a></span>)}</p>}
           {v.note && <p style={{ margin: '4px 0' }}>{v.note}</p>}
+          {v.photos?.length > 0 && <figure style={{ margin: '12px 0' }} data-testid="vendor-photos">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
+              {v.photos.map((src, i) => <a key={src} href={src} target="_blank" rel="noopener noreferrer"><img src={src} alt={'Ảnh concept ' + (i + 1) + ' của ' + v.name} loading="lazy" style={{ width: '100%', aspectRatio: v.photos.length === 1 ? 'auto' : '3 / 4', objectFit: 'cover', borderRadius: 8, display: 'block' }} /></a>)}
+            </div>
+            <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>Ảnh: {v.name} (<a className="link" href={v.link} target="_blank" rel="noopener noreferrer">fanpage</a>), qua cẩm nang của {PREWEDDING_GUIDE.author}.</figcaption>
+          </figure>}
           <h2 style={{ fontSize: 18, margin: '12px 0 4px' }}>Gói chụp ({v.pkgs.length})</h2>
           <PackageTable rows={v.pkgs} showStudio={false} />
           <SourceNote />
-          <p className="muted" style={{ fontSize: 14 }}>Ảnh concept mẫu: xem trang {v.page} của <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">cẩm nang</a> hoặc fanpage studio. <Link className="link" to="/so-sanh-studio">So sánh với các studio khác</Link></p>
+          <p className="muted" style={{ fontSize: 14 }}>Thêm ảnh và bảng giá gốc: trang {v.page} của <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">cẩm nang</a>. <Link className="link" to="/so-sanh-studio">So sánh với các studio khác</Link></p>
         </section>}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
         <div className="chips">

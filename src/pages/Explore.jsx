@@ -22,7 +22,8 @@ export default function Explore() {
 
   const Card = (v) => (
     <div className="vcard" key={v.id}>
-      <div className="vimg" aria-hidden="true">{(() => { const I = catIcon(v.type); return <I size={36} strokeWidth={1.5} /> })()}</div>
+      {v.photos?.length ? <Link to={'/vendor/' + v.id} aria-label={'Xem ' + v.name} className="vimg" style={{ padding: 0, overflow: 'hidden' }}><img src={v.photos[0]} alt={'Ảnh concept của ' + v.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /></Link> :
+        <div className="vimg" aria-hidden="true">{(() => { const I = catIcon(v.type); return <I size={36} strokeWidth={1.5} /> })()}</div>}
       <div className="vbody">
         <div className="m">{LABEL[v.type]} · {v.area}</div>
         <div className="t">{v.name}</div>

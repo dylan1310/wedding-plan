@@ -212,10 +212,16 @@ const LIST = [
     ] },
 ]
 
+// Ảnh concept của từng studio, chép từ cẩm nang (studio đồng ý cho dùng, ghi nguồn fanpage) vào public/studios/<id>-<n>.jpg.
+// Time's House không có ảnh concept trong cẩm nang: dùng ảnh bìa fanpage. The Dearest: cắt từ bảng giá.
+const BASE = (import.meta.env && import.meta.env.BASE_URL) || '/'
+const PHOTO_COUNT = { 101: 4, 102: 4, 103: 4, 104: 1, 105: 4, 106: 4, 107: 4, 108: 4, 109: 4, 110: 4, 111: 4, 112: 4, 113: 4, 114: 4, 115: 4, 116: 4, 117: 4, 118: 4, 119: 4, 120: 4, 121: 4, 122: 4, 123: 4, 124: 3, 125: 4 }
+
 export const PREWEDDING_STUDIOS = LIST.map(({ name, link, ...rest }, i) => ({
   id: 101 + i, type: 'studio', name, area: 'TP.HCM', img: (i % 12) + 1, link, source: 'prewedding',
   ...rest,
   priceFrom: Math.min(...rest.pkgs.map((x) => x.price)),
+  photos: Array.from({ length: PHOTO_COUNT[101 + i] }, (_, n) => BASE + 'studios/' + (101 + i) + '-' + (n + 1) + '.jpg'),
 }))
 
 // Câu hỏi nên hỏi trước khi chốt studio (tóm tắt từ trang cuối cẩm nang).

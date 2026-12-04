@@ -21,7 +21,7 @@ export function PackageTable({ rows, showStudio = true, testid = 'pkg-row' }) {
         <thead><tr>{showStudio && <th style={th}>Studio</th>}<th style={th}>Gói</th><th style={th}>Giá</th><th style={th}>Gồm</th></tr></thead>
         <tbody>{rows.map((k) => (
           <tr key={k.key || k.name} data-testid={testid}>
-            {showStudio && <td style={td}><Link to={'/vendor/' + k.studio.id}>{k.studio.name}</Link></td>}
+            {showStudio && <td style={td}><Link to={'/vendor/' + k.studio.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>{k.studio.photos?.[0] && <img src={k.studio.photos[0]} alt="" loading="lazy" width="44" height="44" style={{ objectFit: 'cover', borderRadius: 6, flex: 'none' }} />}<span>{k.studio.name}</span></Link></td>}
             <td style={td}>{k.name}<br /><span className="muted" style={{ fontSize: 12 }}>{PKG_KINDS[k.kind]}</span></td>
             <td style={td}><Price k={k} /></td>
             <td style={{ ...td, minWidth: 180 }}>{k.incl || <span className="muted">Hỏi studio</span>}</td>

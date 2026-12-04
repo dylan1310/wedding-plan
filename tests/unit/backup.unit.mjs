@@ -1,7 +1,7 @@
 // Chạy: node --test tests/unit/backup.unit.mjs  (dùng chung fixture với iOS/web)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 
 const store = new Map()
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => void store.set(k, String(v)), removeItem: (k) => void store.delete(k), key: (i) => [...store.keys()][i], get length() { return store.size } }
@@ -115,6 +115,8 @@ test('pre-wedding packages: valid kind, positive VND price, priceFrom is the min
       assert.ok(k.name.trim().length > 0)
     }
     assert.equal(v.priceFrom, Math.min(...v.pkgs.map((k) => k.price)), v.name)
+    assert.ok(v.photos.length > 0, v.name + ' photos')
+    for (const p of v.photos) assert.ok(existsSync(new URL('../../public' + p, import.meta.url)), p)
   }
   assert.equal(n, 94)
   assert.ok(STUDIO_QUESTIONS.length >= 5)
