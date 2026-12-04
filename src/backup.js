@@ -143,10 +143,10 @@ function mergeMap(cur, inc, onConflict) {
   return out
 }
 
-export const RECORD_LISTS = ['schedule', 'invites', 'myVendors']
+export const RECORD_LISTS = ['schedule', 'invites', 'myVendors', 'musicSongs']
 export const VALUE_LISTS = ['bookmarks', 'tags']
-export const VALUE_MAPS = ['vstatus', 'taste']
-const GROUP_LABEL = { schedule: 'lịch hẹn', invites: 'thiệp cưới', myVendors: 'nhà cung cấp của tôi', vstatus: 'trạng thái nhà cung cấp', taste: 'sở thích' }
+export const VALUE_MAPS = ['vstatus', 'taste', 'musicPicks']
+const GROUP_LABEL = { schedule: 'lịch hẹn', invites: 'thiệp cưới', myVendors: 'nhà cung cấp của tôi', vstatus: 'trạng thái nhà cung cấp', taste: 'sở thích', musicSongs: 'bài nhạc tự thêm', musicPicks: 'nhạc đã chọn' }
 
 // Gộp, có báo cáo xung đột. Trả về { state, conflicts: [{ group, label, kept, keys }] }.
 // kept = 'both' (đã giữ cả hai bản) | 'device' (giữ giá trị trên máy, giá trị trong tệp không được dùng).
