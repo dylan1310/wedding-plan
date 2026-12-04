@@ -17,6 +17,7 @@ import { NotFound, CamNang, Article } from './pages/Misc.jsx'
 import { Settings, FaqPage, Quote, Favorites, Community, CoupleVote, CoupleDiary } from './pages/Pages2.jsx'
 import { Documents, VendorDetail } from './pages/Docs.jsx'
 import { Profile, Mail, Help, HelpGuide, Tutorial, Legal, AccountDeletion, CommunityWrite, PostDetail, Bookmarks, Schedule, Board, Magazine, Taste, Invitations, InvitationEdit, InvitationView, Rsvp, LANDINGS, Landing, TagSearch } from './pages/Pages3.jsx'
+import Studios from './pages/Studios.jsx'
 import { AiStudio, AiTool, About, Seating, CatPage } from './pages/More.jsx'
 import { COUPLE } from './couple.js'
 
@@ -144,6 +145,7 @@ export default function App() {
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/my-schedule" element={<Schedule />} />
           <Route path="/board" element={<Board />} />
+          <Route path="/so-sanh-studio" element={<Studios />} />
           <Route path="/magazine" element={<Magazine />} />
           <Route path="/taste" element={<Taste />} />
           <Route path="/my-inquiries" element={<Quote />} />

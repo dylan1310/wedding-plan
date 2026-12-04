@@ -6,6 +6,7 @@ import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 import { displayName } from '../couple.js'
 import { PREWEDDING_GUIDE } from '../studios.js'
+import { PackageTable, SourceNote } from './Studios.jsx'
 
 const dateStr = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : '[ngày cưới]')
 const who = (s) => displayName(s.name)
@@ -108,7 +109,15 @@ export function VendorDetail() {
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
         <p>{v.area}</p>
         {v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
-        {v.source === 'prewedding' && <p className="muted" style={{ fontSize: 14 }}>Nguồn: cẩm nang <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">{PREWEDDING_GUIDE.title}</a> của {PREWEDDING_GUIDE.author}. Giá và gói chụp xem trong cẩm nang hoặc hỏi studio.</p>}
+        {v.source === 'prewedding' && <section aria-label="Gói chụp" data-testid="vendor-pkgs">
+          {v.address && <p style={{ margin: '4px 0' }}>Địa chỉ: {v.address}</p>}
+          {v.phone && <p style={{ margin: '4px 0' }}>Điện thoại: {v.phone.split('·').map((n, i) => <span key={n}>{i > 0 && ' · '}<a className="link" href={'tel:' + n.replace(/\D/g, '')}>{n.trim()}</a></span>)}</p>}
+          {v.note && <p style={{ margin: '4px 0' }}>{v.note}</p>}
+          <h2 style={{ fontSize: 18, margin: '12px 0 4px' }}>Gói chụp ({v.pkgs.length})</h2>
+          <PackageTable rows={v.pkgs} showStudio={false} />
+          <SourceNote />
+          <p className="muted" style={{ fontSize: 14 }}>Ảnh concept mẫu: xem trang {v.page} của <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">cẩm nang</a> hoặc fanpage studio. <Link className="link" to="/so-sanh-studio">So sánh với các studio khác</Link></p>
+        </section>}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
         <div className="chips">
           <button className="btn sm secondary" aria-pressed={fav} onClick={() => toggle('favs')}>{fav ? 'Đã yêu thích' : 'Yêu thích'}</button>

@@ -99,3 +99,23 @@ test('pre-wedding studios: stable ids, HCM studios with an https fanpage, unique
   assert.equal(new Set(PREWEDDING_STUDIOS.map((v) => v.name.toLowerCase())).size, 25)
   assert.match(PREWEDDING_GUIDE.url, /^https:\/\/www\.canva\.com\/design\//)
 })
+
+// Gói chụp: mọi studio có gói, giá dương (VND), loại hợp lệ, priceFrom = giá thấp nhất, giá gốc (nếu có) cao hơn.
+test('pre-wedding packages: valid kind, positive VND price, priceFrom is the minimum', async () => {
+  const { PREWEDDING_STUDIOS, PKG_KINDS, STUDIO_QUESTIONS } = await import('../../src/studios.js')
+  let n = 0
+  for (const v of PREWEDDING_STUDIOS) {
+    assert.ok(v.pkgs.length > 0, v.name)
+    assert.ok(Number.isInteger(v.page) && v.page > 0, v.name + ' page')
+    for (const k of v.pkgs) {
+      n++
+      assert.ok(k.kind in PKG_KINDS, `${v.name} ${k.name} kind ${k.kind}`)
+      assert.ok(Number.isInteger(k.price) && k.price >= 1e6 && k.price < 1e8, `${v.name} ${k.name} price ${k.price}`)
+      if (k.was !== undefined) assert.ok(k.was > k.price, `${v.name} ${k.name} was`)
+      assert.ok(k.name.trim().length > 0)
+    }
+    assert.equal(v.priceFrom, Math.min(...v.pkgs.map((k) => k.price)), v.name)
+  }
+  assert.equal(n, 94)
+  assert.ok(STUDIO_QUESTIONS.length >= 5)
+})
