@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom'
 import { Navigate } from 'react-router-dom'
-import { Home as HomeI, ClipboardList, Store, User, Heart, Lock } from 'lucide-react'
+import { Home as HomeI, ClipboardList, Store, User, Heart, Lock, Music as MusicI } from 'lucide-react'
 import { useStore } from './store.jsx'
 import { ErrorBoundary } from './Recovery.jsx'
 import { UiProvider, BackButton } from './ui.jsx'
@@ -26,9 +26,9 @@ import Music from './pages/Music.jsx'
 // Couple wordmark: short names with a serif italic ampersand. Names come from couple.js only.
 const Wordmark = () => <span className="wordmark">{COUPLE.shortA}<i>&amp;</i>{COUPLE.shortB}</span>
 
-// Desktop: Trang chủ, Chuẩn bị, nhóm "Nhà cung cấp" (6 mục con), Của tôi.
-// Mobile: 4 nút; "Nhà cung cấp" mở trang tổng (/explore) dẫn tới 6 nhóm.
-const NAV_TOP = [['/', 'Trang chủ', HomeI], ['/prep', 'Chuẩn bị', ClipboardList]]
+// Desktop: Trang chủ, Chuẩn bị, Nhạc cưới, nhóm "Nhà cung cấp" (6 mục con), Của tôi.
+// Mobile: 5 nút; "Nhà cung cấp" mở trang tổng (/explore) dẫn tới 6 nhóm.
+const NAV_TOP = [['/', 'Trang chủ', HomeI], ['/prep', 'Chuẩn bị', ClipboardList], ['/nhac-cuoi', 'Nhạc cưới', MusicI]]
 const NAV_END = [['/me', 'Của tôi', User]]
 const inVendors = (p) => p === '/explore' || GROUP_PATHS.includes(p) || /^\/(vendor|venue|studio|product|vendors|compare|favorites|so-sanh-studio)(\/|$)/.test(p)
 
