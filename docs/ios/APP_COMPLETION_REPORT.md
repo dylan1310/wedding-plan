@@ -112,7 +112,10 @@ All runs on this Mac (macOS 26 / Darwin 25.6, Xcode Simulator iPhone 17). No ret
 | iPad landscape safe area | `xcodebuild test-without-building -only-testing:AppUITests/AppUITests/testIPadLandscapeContentClearsStatusBar` (iPad Air 11 M4 Simulator) | PASS | 1/1 | 0 (50 s incl. build) | `ipad-landscape.xcresult`, `ipad-snap/` |
 | iOS round 4 (after edit-after-undo fix) | `npm run build && npx cap sync ios && bash scripts/ios-p0.sh` | PASS | suite 15 executed: 14 passed, 1 skipped (iPad-only test on iPhone), 0 failures; wipe 1/1; "IOS P0: PASS" | 0 / 0 / 0 (589 s) | `round4/{build,capsync,ios-p0}.log`, `round4/*.xcresult` |
 | Signature of round-4 App.app | `codesign --verify --strict App.app` | PASS | ad-hoc signed, Identifier `com.weddingplan.app` | 0 | `round4/ios-p0.log` |
-| Unit (final) | `npm run test:unit` | PASS | 72/72 | 0 | `unit-final2.log` |
+| Unit (after draft/import policy change) | `npm run test:unit` | PASS | 74/74 | 0 | `unit-e3.log` |
+| iOS round 5 (draft cleared on import) | `npm run build && npx cap sync ios && bash scripts/ios-p0.sh` | PASS | suite 15 executed: 14 passed, 1 skipped (iPad-only), 0 failures; wipe 1/1; "IOS P0: PASS" | 0 / 0 / 0 (582 s) | `round5/{build,capsync,ios-p0}.log` |
+| Signature of round-5 App.app | `codesign --verify --strict App.app` | PASS | ad-hoc | 0 | `round5/ios-p0.log` |
+| Unit (final, before policy change) | `npm run test:unit` | PASS | 72/72 | 0 | `unit-final2.log` |
 | Lint (final) | `npm run lint` | PASS (warnings only) | 0 errors, 12 warnings | 0 | `lint-final2.log` |
 
 \* Round 3: all tests finished by about 19:00; the script exited at 19:08:41. The roughly 8-minute gap was after the last test, in xcodebuild or simctl teardown. The cause was not determined, and no test result is affected.
@@ -121,7 +124,9 @@ The three rounds ran on the App binary built at 18:29:50 (sha1 `8e11fb71ec5a…`
 
 **Signing mistake (mine, fixed):** that 19:10:52 iPad build used `CODE_SIGNING_ALLOWED=NO`, so App.app was unsigned. SplashBoard rejects the launch storyboard of an unsigned app (-67056), which shows as a black launch. The parallel session caught it. Round 4 rebuilt through `scripts/ios-p0.sh`, which ad-hoc signs, and `codesign --verify --strict` exits 0.
 
-**Round 4** is the current iOS build: it contains the edit-after-undo fix. App binary built 19:46:45, sha1 `684a5e9674ea…`; `public/index.html` sha1 `988eaed75d27…`; `diff -rq dist App.app/public` shows no differences apart from Capacitor's generated files.
+**Round 5** is the current iOS build (App binary built 20:48:50, sha1 `17a3a6f5d75c…`, `public/index.html` sha1 `9fc3285fd9dd…`). It adds the draft-cleared-on-import change (F-5) on top of round 4. That change is not committed. Unit tests and the parallel session's Playwright run (274/274, as reported by that session) cover it. ios-p0 has no import test.
+
+**Round 4** contained the edit-after-undo fix. App binary built 19:46:45, sha1 `684a5e9674ea…`; `public/index.html` sha1 `988eaed75d27…`; `diff -rq dist App.app/public` shows no differences apart from Capacitor's generated files.
 
 Evidence paths are under `/private/tmp/claude-501/-Users-edward-Desktop-App-Project/cf6e93e8-940a-435d-80ef-7151b3beac0d/scratchpad/rel/` (xcresult bundles in `rounds/`).
 
@@ -157,12 +162,12 @@ Evidence paths are under `/private/tmp/claude-501/-Users-edward-Desktop-App-Proj
 |---|---|---|
 | Launch screen | PASS (config) | Capacitor default splash kept; `LaunchScreen.storyboard` unchanged this session. The splash PNGs were resized 2732²→2048² by the other session (see F). |
 | Black flash | PASS (Simulator, other session's evidence) / NOT VERIFIED (device) | Parallel session measured 0/5 black cold launches after the 2048² splash change (before: 5/5 black, 0.36–0.71 s); see `NATIVE_ACCEPTANCE_REPORT.md` G.2. Not re-measured by this session. `ios.backgroundColor` = `#faf8f7`. |
-| Status bar | PASS (config) | `UIViewControllerBasedStatusBarAppearance` = true, `StatusBar` style Light (dark text) on a light-only UI (`color-scheme: light`). |
+| Status bar | PASS (config) / PASS (Simulator, visual) | `UIViewControllerBasedStatusBarAppearance` = true, `StatusBar` style Light (dark text) on a light-only UI (`color-scheme: light`). `testCaptureMainTabsForStatusBarReview` screenshotted all 5 tabs on iPhone 17 (`demo/snap-phone/statusbar-*.png`); dark text was readable on the light header in each. This is a human/agent visual check, not an automated contrast measurement. |
 | Keyboard | PASS (Simulator) / NOT VERIFIED (device) | Sticky Lưu above keyboard via `--kb`; XCUITest asserts by geometry that Lưu is above the keyboard (`isHittable` misreports in WKWebView). |
-| iPhone orientation | PASS (config) | `UISupportedInterfaceOrientations` = Portrait only. |
-| iPad orientation | PASS (config) / PASS (Simulator, landscape safe area) | `~ipad` keeps all four orientations; landscape safe-area fix — verified on the iPad Air 11-inch (M4) Simulator by `testIPadLandscapeContentClearsStatusBar` (PASS, screenshot `ipad-snap/ipad-landscape.png`). |
-| Haptics | API called: PASS (code review) · bridge called: NOT VERIFIED · felt: NOT VERIFIED | `tapLight` only in Home task complete, Prep task complete, Tools RSVP confirm; native only. |
-| Reduced motion | PASS (code review) | `tapLight` returns early when `prefers-reduced-motion: reduce`; no new animation framework (no GSAP). |
+| iPhone orientation | PASS (config) / PASS (Simulator) | `UISupportedInterfaceOrientations` = Portrait only. `testIPhoneStaysPortraitWhenRotated`: device set to landscapeLeft; the window stayed portrait for 3 s (inverted expectation) and the tab bar remained. Result: PASS, exit 0 (`demo/phone.log`). |
+| iPad orientation | PASS (config) / PASS (Simulator, all four) | `~ipad` keeps all four orientations. `testIPadAllOrientationsClearStatusBar` on the iPad Air 11-inch (M4) Simulator: in portrait, landscape-left, portrait-upside-down and landscape-right, the window takes the expected shape and the first top-bar item sits at or below the status bar. Result: PASS, exit 0 (`demo/pad.log`). Two caveats. (1) The test took 983 s: XCUITest waited about 900 s for SpringBoard to go idle after the upside-down rotation. That is a harness wait, not app time, and its cause is unknown. (2) The landscape-right screenshot was captured mid-rotation and is distorted, so it is not usable as visual evidence; the geometric assertion still passed. |
+| Haptics | API called: PASS (code review) · bridge called: PASS (Simulator) · felt: NOT VERIFIED | `tapLight` is used only in Home task complete, Prep task complete and Tools RSVP confirm, and only on native. Demo: the app was launched with `simctl launch --console-pty`, and `testHapticsDemoTickPrepTask` attached to it, ticked one Prep task, then unticked it. The app console showed exactly 1 `To Native ->  Haptics impact` (on tick, none on untick). Test PASS, exit 0 (`demo/haptics-normal.{log,console}`). The Simulator has no haptic engine, so "felt" needs a device. |
+| Reduced motion | PASS (code review) / PASS (Simulator) | `tapLight` returns early when `prefers-reduced-motion: reduce`; no new animation framework (no GSAP). Demo: `com.apple.Accessibility ReduceMotionEnabled` set to true on the Simulator, then the same tick/untick. Result: 0 Haptics calls, while the 2 `Preferences set` calls for tick and untick still appeared, so the capture was live. Test PASS, exit 0 (`demo/haptics-reduced.*`). The setting was restored to 0 afterwards. |
 
 ---
 
@@ -172,11 +177,12 @@ Evidence paths are under `/private/tmp/claude-501/-Users-edward-Desktop-App-Proj
 2. **Splash images — approved.** `Splash.imageset/*.png` were resized from 2732² to 2048² (same names, `Contents.json` unchanged) by the parallel session. The owner approved this change in this session.
 3. **Keychain timing in XCUITest.** `testApiKeySurvivesRestartViaKeychain` / `testPermanentDeleteRemovesKeychainKey` still use `sleep(3)` / `sleep(2)` because there is no signal that the Keychain write finished. Marked as tech debt in the code.
 4. **Coordinate taps in XCUITest** remain only where XCUITest offers no element: clearing a WKWebView text field (tap end of field), gentle scroll drags, and tapping outside the iOS 26 share sheet (no Close button).
-5. **Draft survives import/undo — decided: keep.** The draft holds unsaved typing only; import and undo change saved data, and nothing from the draft is saved until the user taps Lưu. Wipe still clears the draft.
+5. **Draft and import/undo — decided (revised 2026-11-14 ~20:45, after 8fd02f2).** The owner first chose "keep" (in 8fd02f2), then reversed it after being shown the conflict. A successful import (replace or merge) and a successful undo-import now **clear** `pc-draft-info`. A failed import keeps both the draft and the old data, and wipe still clears the draft. The change was made by the parallel session in `src/backup.js` (+4 lines) and `tests/unit/draftsafety.unit.mjs`. It is not committed. Unit tests after the change: 74/74, exit 0 (`unit-e3.log`). The iOS build containing it is round 5 (D).
 6. **Legacy `name`-only guests** show "(không tên)" (data kept).
 7. **Lifecycle risks** (classified, no code changed): (a) terminate before the native flush finishes — covered by `testNamePersistsAfterBackgroundWithoutWait`; (b) draft write failure — shown as a warning, committed data untouched; (c) import interrupted — existing "Hoàn tác lần nhập gần nhất" path.
 8. ~~iOS build predates the edit-after-undo fix.~~ **Resolved:** round 4 (D) rebuilt with the fix and passed `scripts/ios-p0.sh`. The fix itself is tested on web only; no XCUITest covers delete + undo while editing.
-9. **Real-device behaviour** not observable here: haptics, black flash, hardware keyboard/predictive bar height, iPad rotation on hardware.
+9. **Real-device behaviour** not observable on the Simulator: felt haptics, black flash timing on device hardware, hardware keyboard/predictive bar height, iPad rotation on hardware. The Simulator demo (E) covered the haptics bridge, reduced motion, orientation in all cases and the status bar, so the device pass in H is now a confirmation, not the only evidence.
+10. **Demo tests added to `AppUITests.swift`:** `testIPhoneStaysPortraitWhenRotated`, `testIPadAllOrientationsClearStatusBar`, `testCaptureMainTabsForStatusBarReview` and `testHapticsDemoTickPrepTask`. The last one skips unless `HAPTICS_DEMO=1`, and the iPad test skips on iPhone. The new iPhone tests now also run inside `scripts/ios-p0.sh`, but ios-p0 has not been rerun since they were added. The demo scripts are in the scratchpad (`rel/demo/demo.sh`, `rel/demo/haptics.sh`), not in the repo.
 
 ---
 
@@ -192,13 +198,13 @@ Evidence paths are under `/private/tmp/claude-501/-Users-edward-Desktop-App-Proj
 
 ## H. Final gate
 
-**PARTIAL.** Automated gates pass on web and in the Simulator as listed in D; the items below need a real device and a person.
+**PARTIAL.** Automated gates pass on web and in the Simulator as listed in D. The Simulator demo in E covers the native items as far as a Simulator can: black flash (parallel session, 0/5), haptics bridge, reduced motion, orientation and status bar. The items below still need a real device and a person; on a device they are confirmations.
 
 Steps for the owner (real iPhone, then iPad):
 1. Build and install the current working tree on a device from Xcode (`ios/App/App.xcodeproj`, scheme App). Do not change signing or Bundle ID.
 2. **Black flash:** force-quit, then cold-launch 5 times while filming at 60 fps. PASS if no frame is black between the splash and the first app frame.
-3. **Haptics:** on Home, tick a task; on Chuẩn bị, tick a task; in Khách mời, tick "Xác nhận" on a guest. Each should give one light tap. Turn on Settings › Accessibility › Motion › Reduce Motion and repeat: no tap.
+3. **Haptics:** on Home, tick a task; on Chuẩn bị, tick a task; in Khách mời, tick "Xác nhận" on a guest. Each should give one light tap. Turn on Settings › Accessibility › Motion › Reduce Motion and repeat: no tap. (The bridge call, and its suppression under Reduce Motion, already passed on the Simulator; this step checks the tap is felt.)
 4. **Keyboard:** Của tôi › Nhập thông tin cưới, tap each field. Lưu must stay visible above the keyboard (including with the predictive bar and a hardware keyboard on iPad). Type a name, switch tab, come back: the draft is restored. Force-quit, reopen: still restored. Tap Lưu: toast "Đã cập nhật thông tin cưới".
-5. **Orientation:** iPhone stays portrait when rotated. iPad rotates to all four orientations; in landscape the top bar and sidebar do not sit under the status bar or the rounded corners.
-6. **Status bar:** dark text is readable on every main tab.
+5. **Orientation:** iPhone stays portrait when rotated. iPad rotates to all four orientations; in landscape the top bar and sidebar do not sit under the status bar or the rounded corners. (Passed on the Simulator; on a device this mainly checks the rounded corners and the hardware rotation.)
+6. **Status bar:** dark text is readable on every main tab. (Passed on the Simulator from screenshots; a quick look on a device is enough.)
 7. Delete the test data afterwards (Cài đặt › Xoá toàn bộ dữ liệu › Xoá vĩnh viễn).

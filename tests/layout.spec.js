@@ -44,7 +44,7 @@ for (const w of WIDTHS) {
     for (const a of amounts) expect(a.lines, `"${a.text}" wraps at ${w}px`).toBe(1)
     await page.goto('/')
     await expect(page.getByRole('link', { name: /Đã chi \// })).toBeVisible()
-    const home = await lineCounts(page, '.stat a b')
+    const home = await lineCounts(page, '.homesum a b')
     expect(home.map((a) => a.text)).toContain('2.111.111.110đ') // số thật từ dữ liệu: tổng thực chi
     for (const a of home) expect(a.lines, `Home "${a.text}" wraps at ${w}px`).toBe(1)
   })

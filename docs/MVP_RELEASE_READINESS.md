@@ -152,3 +152,61 @@ HEAD `05ad3b0` (approved commit, not pushed: no remote). This task's changes are
 Not from this task, left untouched: `docs/ios/APP_COMPLETION_REPORT.md`, `docs/ios/NATIVE_ACCEPTANCE_REPORT.md`, `ios/App/AppUITests/AppUITests.swift`, `src/index.css`, `src/couple.js`, `tests/unit/draftsafety.unit.mjs`.
 
 Nothing was pushed, deployed, tagged or uploaded. Bundle ID, signing, entitlements and launch screen were not changed.
+
+---
+
+## Personalization — Phase 2.5 (appended 2026-11-18)
+
+This section is added by the personalization work (Phases 2.1–2.5). Nothing above it was edited. It covers personalization only and does **not** by itself make the MVP ready for release: the earlier findings, release requirements and remaining issues above still apply.
+
+Details: `docs/PERSONALIZATION_IMPLEMENTATION_REPORT.md` (what changed, 89-item and 52-item audits, icon inventory) and `docs/PERSONALIZATION_FINAL_QA_REPORT.md` (verification and independent QA).
+
+### Code verification (web build, on the final tree)
+
+| Check | Result |
+|---|---|
+| Unit (`npm run test:unit`) | 100/100 passed, exit 0 |
+| Playwright full (`npx playwright test`) | 336/336 passed, exit 0 |
+| Lint (`npm run lint`) | 0 errors, 12 warnings (baseline), exit 0 |
+| Build (`npm run build`) | OK, exit 0 |
+| `npx cap copy` | OK, exit 0 |
+| Responsive scan (320, 390, 820, 1440 px × 8 routes) | 0 horizontal overflow; 0 touch targets under 44 px on touch viewports |
+
+### Device verification (kept separate)
+
+| Check | Result |
+|---|---|
+| iOS Simulator (iPhone 17), XCUITest | 7 tests passed across two runs: launch, tab navigation, task completion persists, sticky header accessibility, main-tab capture, guest RSVP persists, portrait lock. 3 failed because the Swift tests still look for the old placeholder "Tên của anh chị" (see blockers). The first run also had 3 failures caused by a Simulator system process crash (`AppIntentsLiveEntityService`); those passed on rerun except the placeholder one. |
+| iOS Simulator, visual review of screenshots | Vietnamese diacritics render correctly; serif headings (New York) present; content clears status bar and tab bar |
+| Launch / splash without black flash | NOT VERIFIED in this phase (no recording reviewed) |
+| Keyboard on iOS | NOT VERIFIED natively in this phase |
+| Physical iPhone | NOT VERIFIED (no device used) |
+
+### Release gate — personalization
+
+| Gate | Status | Note |
+|---|---|---|
+| Couple identity (`src/couple.js`) | PASS | Single source; neutral; no roles |
+| Giấy & Mực visual language | PASS | Kept from 2.1–2.4; no regressions in scan |
+| Home | PASS | H-5 banner and H-6 trimming deferred |
+| Explore | PASS | Lucide category icons; unverified prices labelled or hidden (D-2) |
+| Remaining modules | PARTIAL | 8 UX items deferred (H-5, M-4, M-5, P-3, P-4, P-5, N-1, A-1) |
+| Profile card | PASS | 375/820/1280 without overflow |
+| Icons | PASS | No interface emoji; 26 emoji remain as unused data in `src/data.js` |
+| 89 copy items | PASS (72 PASS · 6 PARTIAL · 0 FAIL · 11 N/A) | PARTIAL rows keep neutral titles |
+| UX checklist (brief: 45; checklist has 52 IDs) | PARTIAL (33 · 5 · 8 FAIL deferred · 5 N/A · 1 NOT VERIFIED) | N-1 diary draft recovery is P0 data safety |
+| Guest labels (Nhóm 1 / Nhóm 2 / Chung) | PASS | Stored values and backup v1 unchanged |
+| Backup wording ("Hai bạn") | PASS | One-line change only |
+| Responsive | PASS | Pre-existing mid-word wrap of long guest names at 375–390 px |
+| Unit / Playwright | PASS | 100/100 · 336/336 |
+| Lint / build | PASS | 0 errors · OK |
+| cap copy | PASS | |
+| iOS Simulator | PARTIAL | 3 UI tests need the Swift placeholder updated by the iOS session |
+| Independent QA | PASS (after one rework round) | task-verifier; iOS placeholder blocker noted |
+
+### Open items from this phase
+
+- **Code:** N-1 diary draft recovery (P0 data safety) and the 7 other deferred UX items; "location-terms" text mentions nearby vendors though the app has no geolocation; "Hoàn cảnh riêng" card waits for OQ-6; backups include `pc-partner`, `pc-email`, `pc-phone`, `pc-ref` (unchanged from HEAD, owner to decide); import clears an unsaved info draft (owner decision 2026-11-14, to confirm).
+- **iOS Simulator:** `AppUITests.swift:86,95` look for "Tên của anh chị"; the app now shows "Tên của hai bạn". Owned by the iOS session.
+- **Physical device:** nothing verified on a real iPhone.
+- **Distribution:** unchanged from the sections above (signing, TestFlight, App Store requirements).

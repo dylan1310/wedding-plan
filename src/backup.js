@@ -193,6 +193,9 @@ export function applyBackup(parsed, mode = 'replace') {
     writeRaw(PENDING_KEY, new Date().toISOString())
     for (const k of DATA_KEYS) { if (k in next) { if (!writeRaw(k, next[k])) throw new Error('ghi thất bại') } else if (mode === 'replace') removeRaw(k) }
     removeRaw(PENDING_KEY)
+    // Quyết định của chủ app (2026-11-14): nhập thành công thì bỏ bản nháp "Thông tin cưới" chưa lưu,
+    // để form không khôi phục giá trị từ trước lần nhập. Nhập lỗi (nhánh catch) thì giữ nguyên nháp.
+    removeRaw(INFO_DRAFT_KEY)
     return { ok: true, conflicts }
   } catch (e) {
     for (const k of DATA_KEYS) { if (k in before) writeRaw(k, before[k]); else removeRaw(k) }
@@ -217,6 +220,7 @@ export async function undoImport() {
   if (!r.ok) return r
   if (!(await flushStorage())) return { ok: false, error: 'Bộ nhớ thiết bị báo lỗi khi hoàn tác. Bản chụp vẫn được giữ, hãy thử lại.' }
   removeRaw(PREV_KEY); removeRaw(PENDING_KEY)
+  removeRaw(INFO_DRAFT_KEY) // hoàn tác thành công cũng bỏ nháp chưa lưu (cùng quyết định với applyBackup)
   if (!(await flushStorage())) return { ok: false, error: 'Đã khôi phục dữ liệu nhưng chưa xoá được bản chụp hoàn tác.' }
   return { ok: true }
 }

@@ -177,18 +177,23 @@ test('schedule delete is labelled and can be undone', async ({ page }) => {
   await expect.poll(async () => ((await state(page)).schedule || []).map((x) => x.t)).toEqual(['Thử váy'])
 })
 
-test('diary entry can be edited and deleted with in-app confirm', async ({ page }) => {
+// Defect 7.4: diary delete now follows the app's undo pattern (Lịch hẹn, Khách mời) instead of a confirm dialog.
+test('diary entry can be deleted, restored with Hoàn tác, and deleted for good', async ({ page }) => {
   await page.goto('/couple-diary')
   await page.getByRole('textbox').first().fill('Đi xem nhà hàng')
   await page.locator('main form').first().getByRole('button').first().click()
   await expect.poll(async () => ((await state(page)).diary || []).length).toBe(1)
   await page.getByRole('button', { name: /^Xoá/ }).first().click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Huỷ' }).click()
-  expect(((await state(page)).diary || []).length).toBe(1)
-  await page.getByRole('button', { name: /^Xoá/ }).first().click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Xoá', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect.poll(async () => ((await state(page)).diary || []).length).toBe(0)
+  await page.getByRole('button', { name: 'Hoàn tác' }).click()
+  await expect.poll(async () => ((await state(page)).diary || []).map((x) => x.txt)).toEqual(['Đi xem nhà hàng'])
+  await expect(page.locator('main')).toContainText('Đi xem nhà hàng')
+  await page.getByRole('button', { name: /^Xoá/ }).first().click()
+  await expect.poll(async () => ((await state(page)).diary || []).length).toBe(0)
+  await page.reload()
+  await expect(page.locator('main')).not.toContainText('Đi xem nhà hàng')
+  await expect(page.getByRole('button', { name: 'Hoàn tác' })).toHaveCount(0)
 })
 
 test('seating shows guest names (regression: g.name was undefined)', async ({ page }) => {

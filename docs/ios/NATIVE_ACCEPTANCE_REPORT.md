@@ -227,7 +227,16 @@ Tests:
 - **Result: all unit tests 72/72 pass** (`node --test tests/unit/*.unit.mjs`).
 - The other session added the new file to `package.json` `test:unit`. A re-run at 19:24 passed again, 72/72.
 
-**Open policy question (no change made):** a local draft that exists *before* a JSON import or undo survives it. The next time Của tôi's form opens, it shows "Đã khôi phục bản nháp chưa lưu" with the pre-import values. Nothing is written to the plan without Lưu, and Huỷ discards the draft, so this is not data loss. Whether import and undo should also clear the draft is a product decision.
+**Policy decided (owner, 2026-11-14, about 20:45; replaces the earlier "keep" choice recorded in commit 8fd02f2):**
+
+- A **successful** JSON import (replace or merge) or undo-import clears `pc-draft-info`, so the form never offers values from before the import.
+- A **failed** import keeps both the draft and the old plan data.
+- Wipe still clears the draft.
+- Implemented in `src/backup.js`: `removeRaw(INFO_DRAFT_KEY)` on the success path of `applyBackup` and `undoImport`.
+- `draftsafety.unit.mjs` now has 7 tests: replace and merge clear the draft, a failed import keeps it, and undo clears a draft typed after the import.
+- Results: `test:unit` 74/74; Playwright `draft.spec.js` + `backup.spec.js` 20/20; full Playwright 274/274.
+- The import/undo UI reloads the page 600 ms after success, so an open Của tôi form cannot write the old draft back.
+- **Native build:** included in round 5 (20:48:50, after the 20:45:47 edit). ios-p0 passed on it (the other session's run).
 
 Bundle ID note: the acceptance brief quoted `app.weddingplan.p7k3x2`, but the project, the installed build and `capacitor.config.json` all use `com.weddingplan.app`. Nothing in the repo uses `p7k3x2`. Left unchanged.
 
@@ -241,7 +250,13 @@ Bundle ID note: the acceptance brief quoted `app.weddingplan.p7k3x2`, but the pr
   2. the native haptic bridge could not be observed on the Simulator;
   3. D-1 is fixed on the Simulator only. D-4 is reported fixed by the other session but was not independently verified here.
   4. The integrated DerivedData build has an invalid code signature (G.2, item 3). It must be rebuilt before further use.
-  5. The draft-retention policy question (I.1) needs a product decision.
+  5. The draft-clear-on-import change (I.1) is in source, the web tests and the round-5 iOS build. The other session reports ios-p0 PASS on that build: 15 executed, 1 skipped, 0 failures; wipe 1/1. I verified here that the signature is valid, App sha1 is `17a3a6f5…` and the bundle was built after the `backup.js` edit. No iOS test drives the draft-clears-on-import path; it is covered by the unit and Playwright tests.
+
+D-1 re-check on the round-4 build (App sha1 `684a5e96…`, 19:46:45, signature valid, used as-is with no daemon restart):
+
+- Fresh install at 20:42:48: SplashBoard "generation complete" for light and dark, with 0 error lines.
+- 5 filmed cold launches at 20:43:07–20:43:38: no black runs; darkest frame luma 118.6.
+- Video: scratchpad `d1/r4/launch5.mp4`.
 
 ### Physical-iPhone checklist (to run before release)
 

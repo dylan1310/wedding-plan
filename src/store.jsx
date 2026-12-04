@@ -21,9 +21,10 @@ export function Provider({ children }) {
   useEffect(() => { cur.current = s }, [s])
   // Ghi có xác nhận: chỉ trả về true khi dữ liệu đã thực sự nằm trong kho (web: localStorage; iOS: đã flush native).
   // Ghi thất bại đồng bộ -> không đổi state (giữ nguyên dữ liệu đã xác nhận trên màn hình và trong kho).
+  // patch có thể là hàm (state mới nhất) -> object, giống set().
   const commit = async (patch) => {
     if (readOnly) return false
-    const next = { ...cur.current, ...patch }
+    const next = { ...cur.current, ...(typeof patch === 'function' ? patch(cur.current) : patch) }
     if (!saveState(next)) return false
     cur.current = next; setS(next)
     return flushStorage()

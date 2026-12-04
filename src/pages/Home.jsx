@@ -1,19 +1,22 @@
 import { Link } from 'react-router-dom'
-import { CalendarHeart, ChevronRight, Users, Wallet, Store, ListChecks, Mail, NotebookPen, Vote, FileText, CalendarClock } from 'lucide-react'
+import { CalendarHeart, ChevronRight, Users, Wallet, Store, Mail, FileText, CalendarClock } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { STAGES, daysTo, fmt } from '../data.js'
 import { tapLight } from '../platform/native.js'
-import { currentStage, nextTasks, upcomingExtra } from '../plan.js'
+import { currentStage, nextTasks, upcomingAgenda } from '../plan.js'
+import { COUPLE } from '../couple.js'
 
-const TOOLS = [
-  ['/guests', 'Khách mời', 'Danh sách hai bên và xác nhận tham dự', Users],
+// Quick actions only: the full list of tools lives in Của tôi › Kế hoạch.
+const ACTIONS = [
+  ['/guests', 'Khách mời', 'Danh sách và ghi nhận ai sẽ đến', Users],
   ['/budget', 'Ngân sách', 'Dự kiến và thực chi theo hạng mục', Wallet],
-  ['/schedule', 'Lịch trình ngày cưới', 'Mốc giờ trong ngày cưới', CalendarClock],
-  ['/thiep-cuoi', 'Thiệp cưới', 'Làm thiệp, ghi khách xác nhận', Mail],
-  ['/couple-diary', 'Nhật ký chung', 'Ghi lại hành trình của hai người', NotebookPen],
-  ['/couple-vote', 'Bình chọn', 'Cùng chọn khi còn phân vân', Vote],
+  ['/schedule', 'Lịch hẹn', 'Xem váy, thử món, chụp ảnh…', CalendarClock],
+  ['/thiep-cuoi', 'Thiệp cưới', 'Làm thiệp và ghi lại khách trả lời', Mail],
+  ['/explore', 'Nhà cung cấp', 'Nhà hàng, studio, váy cưới…', Store],
   ['/documents', 'Tài liệu', 'Báo cáo ngân sách, kịch bản, mẫu tin nhắn', FileText],
 ]
+
+const dm = (iso) => iso.split('-').reverse().slice(0, 2).join('/')
 
 export default function Home() {
   const { s, set } = useStore()
@@ -23,9 +26,9 @@ export default function Home() {
   const pct = Math.round((doneN / total) * 100)
   const stage = currentStage(days)
   const next = nextTasks(s.done, stage, 3)
-  const upcoming = upcomingExtra(s.extraTasks, 3)
+  const agenda = upcomingAgenda(s.extraTasks, s.schedule, s.done, 5)
   const guests = s.guests || []
-  const confirmed = guests.filter((g) => g.ok).length
+  const confirmed = guests.filter((g) => g && g.ok).length
   const spent = Object.values(s.spent || {}).reduce((a, b) => a + (+b || 0), 0)
   const over = s.budget > 0 && spent > s.budget
   const toggle = (k) => { if (!s.done[k]) tapLight(); set((p) => ({ done: { ...p.done, [k]: !p.done[k] } })) }
@@ -33,63 +36,65 @@ export default function Home() {
 
   return (
     <div className="page">
-      <h1 className="ptitle">{s.name ? `Chào ${s.name}` : 'Kế hoạch cưới của anh chị'}</h1>
+      <h1 className="ptitle">{s.name ? `Chào ${s.name}` : COUPLE.full}</h1>
 
       {days === null ? (
         <section className="hero" aria-label="Bắt đầu">
-          <small>Bước đầu tiên</small>
-          <h2 style={{ fontSize: 22, margin: '6px 0' }}>Đặt ngày cưới để bắt đầu</h2>
-          <p>Plan Cưới sẽ đếm ngược, chia việc theo từng giai đoạn và nhắc những việc nên làm trước.</p>
+          <h2 style={{ fontSize: 22, margin: '6px 0' }}>Chưa chọn ngày cưới</h2>
+          <p>Chọn ngày để đếm ngược và xếp việc theo từng giai đoạn.</p>
           <Link to="/me#info" className="wbtn"><CalendarHeart size={18} aria-hidden="true" />Nhập thông tin cưới</Link>
         </section>
       ) : (
         <section className="hero" aria-label="Đếm ngược">
-          <small>{days > 0 ? 'Còn lại đến ngày cưới' : days === 0 ? 'Hôm nay' : 'Ngày cưới đã qua'}</small>
+          <small>{days > 0 ? 'Đến ngày cưới' : days === 0 ? 'Hôm nay' : 'Ngày cưới đã qua'}</small>
           <div className="big-num" style={{ margin: '6px 0 4px' }}>{days > 0 ? `${days} ngày` : days === 0 ? 'Ngày cưới' : `${-days} ngày trước`}</div>
           <p style={{ marginBottom: 0, textTransform: 'capitalize' }}>{dateLabel}</p>
           <div className="foot">
             {stage && <span>Giai đoạn {stage.id}: {stage.title}</span>}
-            <span style={{ marginLeft: 'auto' }}>{doneN}/{total} việc · {pct}%</span>
+            <span style={{ marginLeft: 'auto' }}>{doneN}/{total} việc gợi ý đã xong</span>
           </div>
-          <div className="bar" style={{ marginTop: 10 }} role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+          <div className="bar" style={{ marginTop: 10 }} role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${doneN} trên ${total} việc gợi ý đã xong`}><i style={{ width: pct + '%' }} /></div>
         </section>
       )}
 
       <div className="grid2">
         <div>
           <section className="card">
-            <h3>Việc nên làm tiếp <Link to="/prep">Xem tất cả</Link></h3>
+            <h3>Việc tiếp theo <Link to="/prep">Tất cả việc</Link></h3>
+            <p className="muted" data-testid="next-reason" style={{ fontSize: 14, marginBottom: 4 }}>{stage ? 'Gợi ý theo giai đoạn hiện tại' : 'Gợi ý chung, chưa có ngày cưới'}</p>
             {next.length === 0
-              ? <p className="muted">{doneN === total ? 'Đã xong toàn bộ danh sách gợi ý. Chúc mừng anh chị!' : 'Giai đoạn này đã xong. Xem các giai đoạn khác ở tab Chuẩn bị.'}</p>
+              ? <p className="muted">{doneN === total ? 'Hai bạn đã xong toàn bộ danh sách gợi ý.' : 'Giai đoạn này đã xong. Xem các giai đoạn khác ở tab Chuẩn bị.'}</p>
               : next.map(({ key, title }) => (
                 <label key={key} className="task" style={{ paddingLeft: 0 }}>
                   <input type="checkbox" checked={!!s.done[key]} onChange={() => toggle(key)} /><span>{title}</span>
                 </label>
               ))}
           </section>
-          <section className="card">
-            <h3>Lịch sắp tới <Link to="/prep">Lịch</Link></h3>
-            {upcoming.length === 0
-              ? <p className="muted">Chưa có việc nào có ngày. Chọn một ngày trên lịch ở tab Chuẩn bị để thêm.</p>
-              : upcoming.map((t) => (
-                <div key={t.i} className="row"><span className="grow">{t.title}</span><span className="tag">{t.date.split('-').reverse().slice(0, 2).join('/')}</span></div>
+          <section className="card" aria-label="Lịch sắp tới" data-testid="home-agenda">
+            <h3>Lịch sắp tới <Link to="/schedule">Lịch hẹn</Link></h3>
+            {agenda.length === 0
+              ? <p className="muted">Chưa có lịch hẹn hay việc nào có ngày. Thêm ở <Link to="/schedule" className="textlink">Lịch hẹn</Link> hoặc chọn một ngày trên lịch ở tab Chuẩn bị.</p>
+              : agenda.map((x) => (
+                <div key={x.key} className="row" data-kind={x.kind}>
+                  <span className="grow">{x.title}<br /><small>{x.kind === 'appt' ? 'Lịch hẹn' : 'Việc riêng'}</small></span>
+                  <span className={'tag' + (x.overdue ? ' warn' : '')}>{x.overdue ? 'Quá hạn · ' : ''}{dm(x.date)}</span>
+                </div>
               ))}
           </section>
         </div>
         <div>
-          <div className="stat money">
-            <Link to="/guests"><b>{confirmed}/{guests.length}</b>Khách đã xác nhận</Link>
-            <Link to="/budget" className={over ? 'over' : ''}><b>{s.budget ? fmt(spent) : '—'}</b>{s.budget ? (over ? 'Vượt ngân sách ' + fmt(spent - s.budget) : 'Đã chi / ' + fmt(s.budget)) : 'Chưa đặt ngân sách'}</Link>
-            <Link to="/explore?fav=1"><b>{s.favs.length}</b>Nhà cung cấp đã lưu</Link>
-            <Link to="/prep"><b>{pct}%</b>Tiến độ chuẩn bị</Link>
-          </div>
+          <section className="card homesum" aria-label="Tổng quan">
+            <h3>Tổng quan</h3>
+            <Link to="/guests"><span>Khách mời</span>{guests.length ? <span><b>{confirmed}/{guests.length}</b> đã xác nhận</span> : <span className="muted">Chưa có danh sách khách</span>}</Link>
+            <Link to="/budget" className={over ? 'over' : ''}><span>Ngân sách</span>{s.budget
+              ? <span><b>{fmt(spent)}</b> {over ? 'Vượt ngân sách ' + fmt(spent - s.budget) : 'Đã chi / ' + fmt(s.budget)}</span>
+              : <span className="muted">Chưa đặt ngân sách</span>}</Link>
+          </section>
           <section className="card">
-            <h3>Công cụ</h3>
-            {TOOLS.map(([to, t, d, Icon]) => (
+            <h3>Làm nhanh</h3>
+            {ACTIONS.map(([to, t, d, Icon]) => (
               <Link key={to} to={to} className="row"><span className="ic"><Icon size={20} aria-hidden="true" /></span><span className="grow"><b style={{ fontWeight: 600 }}>{t}</b><br /><small>{d}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
             ))}
-            <Link to="/explore" className="row"><span className="ic"><Store size={20} aria-hidden="true" /></span><span className="grow"><b style={{ fontWeight: 600 }}>Nhà cung cấp</b><br /><small>Nhà hàng, studio, váy cưới…</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
-            <Link to="/prep" className="row"><span className="ic"><ListChecks size={20} aria-hidden="true" /></span><span className="grow"><b style={{ fontWeight: 600 }}>Danh sách việc</b><br /><small>Theo 5 giai đoạn chuẩn bị</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
           </section>
         </div>
       </div>

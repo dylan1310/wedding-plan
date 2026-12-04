@@ -35,7 +35,7 @@ test.describe('reference vendors are not presented as verified facts', () => {
     await page.getByRole('button', { name: 'Bộ lọc' }).click()
     await expect(page.getByText('Đánh giá tối thiểu')).toHaveCount(0)
     await expectNoFabricated(page)
-    await expect(page.getByTestId('vendor-note').getByRole('link', { name: 'Thêm nhà cung cấp của anh chị' })).toHaveAttribute('href', '/board')
+    await expect(page.getByTestId('vendor-note').getByRole('link', { name: 'Thêm nhà cung cấp của hai bạn' })).toHaveAttribute('href', '/board')
   })
 
   test('Vendor detail shows the source note and no rating or price', async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe('reference vendors are not presented as verified facts', () => {
     await seed(page, { schemaVersion: 2, compare: [1, 7] })
     await page.goto('/compare')
     const table = page.locator('table')
-    await expect(table.getByText('Chưa có, anh chị tự hỏi')).toHaveCount(2)
+    await expect(table.getByText('Chưa có, hai bạn tự hỏi')).toHaveCount(2)
     // Old Compare labelled every non-venue as "Studio" and vice versa; the "Loại" row must use the real category.
     await expect(table.getByRole('row').filter({ hasText: 'Loại' }).getByRole('cell')).toHaveText(['Loại', 'Nhà hàng tiệc cưới', 'Studio'])
     await expectNoFabricated(page)

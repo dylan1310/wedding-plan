@@ -129,7 +129,7 @@ export const writeSession = (k, v) => { try { sessionStorage.setItem(k, v); retu
 
 export const initialState = () => ({
   schemaVersion: SCHEMA_VERSION,
-  name: '', partnerName: '', weddingDate: '', region: 'TP.HCM', budget: 0,
+  name: '', partnerName: '', weddingDate: '', region: '', budget: 0,
   done: {}, extraTasks: [], picks: {}, favs: [], compare: [],
   guests: [], spent: {}, streak: 0, lastCheckin: '', points: 0, chat: [], memory: [],
   quotes: [], comms: [], votes: [], diary: [], posts: [],
