@@ -2,17 +2,42 @@
 // theo dõi đủ 25 studio, đổi trạng thái thì lưu lại sau khi tải lại trang.
 import { test, expect } from '@playwright/test'
 import { PREWEDDING_STUDIOS } from '../src/studios.js'
+import { fmt } from '../src/data.js'
 
 test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStorage.setItem('evt', '1')) })
 
-test('studio detail shows the fanpage link and the guide as source, no price', async ({ page }) => {
+test('studio detail shows fanpage, source and every package with its price', async ({ page }) => {
   const v = PREWEDDING_STUDIOS[0]
   await page.goto('/vendor/' + v.id)
   await expect(page.getByRole('heading', { level: 1, name: v.name })).toBeVisible()
   await expect(page.getByTestId('vendor-link')).toHaveAttribute('href', v.link)
   await expect(page.getByTestId('vendor-link')).toHaveAttribute('rel', /noopener/)
   await expect(page.locator('main')).toContainText('Như Quỳnh')
-  await expect(page.locator('main')).not.toContainText(/\d\.\d{3}\.\d{3}\s*đ/)
+  const photos = page.getByTestId('vendor-photos').locator('img')
+  await expect(photos).toHaveCount(v.photos.length)
+  for (const img of await photos.all()) { await img.scrollIntoViewIfNeeded(); await expect.poll(() => img.evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0) }
+  const pkgs = page.getByTestId('vendor-pkgs')
+  await expect(pkgs.getByTestId('pkg-row')).toHaveCount(v.pkgs.length)
+  await expect(pkgs).toContainText(fmt(v.priceFrom))
+  await expect(pkgs.getByTestId('studio-price-note')).toContainText('chưa xác minh')
+})
+
+test('comparison page lists every package, filters by kind and budget, sorts by price', async ({ page }) => {
+  const all = PREWEDDING_STUDIOS.flatMap((v) => v.pkgs.map((k) => ({ ...k, studio: v.name })))
+  await page.goto('/so-sanh-studio')
+  const rows = page.getByTestId('pkg-row')
+  await expect(rows).toHaveCount(all.length)
+  const min = Math.min(...all.map((k) => k.price))
+  await expect(rows.first()).toContainText(fmt(min))
+  await page.getByLabel('Sắp xếp').selectOption('desc')
+  await expect(rows.first()).toContainText(fmt(Math.max(...all.map((k) => k.price))))
+  await page.getByRole('button', { name: /^Studio \(/ }).click()
+  await expect(rows).toHaveCount(all.filter((k) => k.kind === 'studio').length)
+  await page.getByRole('button', { name: /^Tất cả/ }).click()
+  await page.getByLabel('Mức giá').selectOption({ label: 'Đến 10 triệu' })
+  await expect(rows).toHaveCount(all.filter((k) => k.price <= 10e6).length)
+  await rows.first().getByRole('link').click()
+  await expect(page).toHaveURL(/\/vendor\/\d+$/)
 })
 
 test('Explore studio filter lists the pre-wedding studios', async ({ page }) => {
@@ -30,4 +55,15 @@ test('Board tracks every pre-wedding studio; status persists and filters', async
   await expect(page.getByTestId('prewedding-tracker').getByLabel('Trạng thái ' + v.name)).toHaveValue('Đang báo giá')
   await page.getByTestId('prewedding-tracker').getByRole('button', { name: 'Đang báo giá (1)' }).click()
   await expect(page.getByTestId('prewedding-tracker').getByTestId('prewedding-studio')).toHaveCount(1)
+  await expect(page.getByTestId('prewedding-tracker')).toContainText('từ ' + fmt(v.priceFrom))
+  await page.getByTestId('open-studio-compare').click()
+  await expect(page).toHaveURL(/\/so-sanh-studio$/)
+})
+
+test('reference vendor shows a stock photo labelled as illustration with credit', async ({ page }) => {
+  await page.goto('/vendor/1')
+  const fig = page.getByTestId('vendor-stock')
+  await expect(fig).toContainText('Ảnh minh họa')
+  await expect(fig.getByRole('link', { name: 'Unsplash' })).toBeVisible()
+  await expect.poll(() => fig.locator('img').evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0)
 })

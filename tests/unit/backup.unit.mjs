@@ -1,7 +1,7 @@
 // Chạy: node --test tests/unit/backup.unit.mjs  (dùng chung fixture với iOS/web)
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 
 const store = new Map()
 globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => void store.set(k, String(v)), removeItem: (k) => void store.delete(k), key: (i) => [...store.keys()][i], get length() { return store.size } }
@@ -98,4 +98,37 @@ test('pre-wedding studios: stable ids, HCM studios with an https fanpage, unique
   })
   assert.equal(new Set(PREWEDDING_STUDIOS.map((v) => v.name.toLowerCase())).size, 25)
   assert.match(PREWEDDING_GUIDE.url, /^https:\/\/www\.canva\.com\/design\//)
+})
+
+// Gói chụp: mọi studio có gói, giá dương (VND), loại hợp lệ, priceFrom = giá thấp nhất, giá gốc (nếu có) cao hơn.
+test('pre-wedding packages: valid kind, positive VND price, priceFrom is the minimum', async () => {
+  const { PREWEDDING_STUDIOS, PKG_KINDS, STUDIO_QUESTIONS } = await import('../../src/studios.js')
+  let n = 0
+  for (const v of PREWEDDING_STUDIOS) {
+    assert.ok(v.pkgs.length > 0, v.name)
+    assert.ok(Number.isInteger(v.page) && v.page > 0, v.name + ' page')
+    for (const k of v.pkgs) {
+      n++
+      assert.ok(k.kind in PKG_KINDS, `${v.name} ${k.name} kind ${k.kind}`)
+      assert.ok(Number.isInteger(k.price) && k.price >= 1e6 && k.price < 1e8, `${v.name} ${k.name} price ${k.price}`)
+      if (k.was !== undefined) assert.ok(k.was > k.price, `${v.name} ${k.name} was`)
+      assert.ok(k.name.trim().length > 0)
+    }
+    assert.equal(v.priceFrom, Math.min(...v.pkgs.map((k) => k.price)), v.name)
+    assert.ok(v.photos.length > 0, v.name + ' photos')
+    for (const p of v.photos) assert.ok(existsSync(new URL('../../public' + p, import.meta.url)), p)
+  }
+  assert.equal(n, 94)
+  assert.ok(STUDIO_QUESTIONS.length >= 5)
+})
+
+// Ảnh minh họa Unsplash cho 18 nhà cung cấp tham khảo: đủ, file có thật, có tác giả.
+test('reference vendors have an existing stock photo with an author', async () => {
+  const { VENDORS } = await import('../../src/data.js')
+  const base = VENDORS.filter((v) => v.source !== 'prewedding')
+  for (const v of base) {
+    assert.ok(v.stock, v.name)
+    assert.ok(existsSync(new URL('../../public' + v.stock.src, import.meta.url)), v.stock.src)
+    assert.match(v.stock.profile, /^https:\/\/unsplash\.com\/@\w/)
+  }
 })

@@ -119,6 +119,8 @@ test.describe('interface icons', () => {
     await page.goto('/explore')
     const chipIcons = page.locator('.catrow .ic[aria-hidden="true"] svg')
     expect(await chipIcons.count()).toBeGreaterThan(5)
-    expect(await page.locator('.vimg svg').count()).toBeGreaterThan(0)
+    // Thẻ nhà cung cấp: ảnh (studio, ảnh minh họa) hoặc icon SVG ẩn khỏi trình đọc màn hình.
+    expect(await page.locator('.vimg img, .vimg[aria-hidden="true"] svg').count()).toBeGreaterThan(0)
+    expect(await page.locator('.vimg:not([aria-hidden="true"]) svg').count()).toBe(0)
   })
 })
