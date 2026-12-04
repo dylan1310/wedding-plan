@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom'
 import { MapPinOff } from 'lucide-react'
-import { TIPS } from '../data.js'
 
 export function NotFound() {
   return (
@@ -12,38 +11,7 @@ export function NotFound() {
       <Link to="/" className="btn sm">Về trang chủ</Link>
       <p style={{ margin: '28px 0 12px', fontWeight: 600 }}>Có thể hai bạn đang tìm</p>
       <div className="chips" style={{ justifyContent: 'center' }}>
-        {[['Khám phá', '/explore'], ['Chuẩn bị', '/prep'], ['Hỏi Hoa', '/hoa'], ['Cẩm nang cưới', '/cam-nang']].map(([l, to]) => <Link key={to} to={to} className="chip2">{l}</Link>)}
-      </div>
-    </div>
-  )
-}
-
-export function CamNang() {
-  return (
-    <div className="page">
-      <h1 style={{ fontSize: 30, marginBottom: 16 }}>Cẩm nang cưới</h1>
-      <div className="card">
-        <h3>Công cụ xem ngày, tuổi</h3>
-        <Link to="/kim-lau" className="row">Tính tuổi Kim Lâu khi cưới hỏi</Link>
-        <Link to="/xem-tuoi-vo-chong" className="row">Xem tuổi vợ chồng có hợp nhau không</Link>
-      </div>
-      <div className="card">
-        <h3>Bài viết</h3>
-        {TIPS.map(([t, slug]) => <Link key={slug} to={'/blog/' + slug} className="row" style={{ fontWeight: 500 }}>{t}</Link>)}
-      </div>
-    </div>
-  )
-}
-
-export function Article() {
-  const slug = location.pathname.split('/').pop()
-  const t = TIPS.find(([, s]) => s === slug)
-  return (
-    <div className="page">
-      <div className="card">
-        <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/cam-nang">Cẩm nang cưới</Link></div>
-        <h1 style={{ margin: '8px 0 12px' }}>{t ? t[0] : 'Bài viết'}</h1>
-        <p style={{ color: 'var(--mut)' }}>Nội dung bài viết sẽ được bổ sung.</p>
+        {[['Khám phá', '/explore'], ['Chuẩn bị', '/prep'], ['Hoa cưới', '/hoa']].map(([l, to]) => <Link key={to} to={to} className="chip2">{l}</Link>)}
       </div>
     </div>
   )

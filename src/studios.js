@@ -24,7 +24,6 @@ const tr = (n) => Math.round(n * 1e6)
 // p(loại, tên gói, giá (triệu), gồm gì, giá gốc (triệu) nếu studio ghi giá gạch)
 const p = (kind, name, price, incl = '', was) => ({ kind, name, price: tr(price), ...(was ? { was: tr(was) } : {}), incl })
 
-const STD = '2 váy, 2 vest, makeup + tóc'
 const LIST = [
   { name: 'Q Wedding Studio', link: fb('QWeddingStudio/'), page: 4, phone: '0936 013 673 · 0705 514 186',
     note: 'Gói rừng đã gồm xe di chuyển; chưa gồm ăn uống ekip; chụp đồ tự do phát sinh 1.000.000đ/bộ.',

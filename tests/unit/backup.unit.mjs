@@ -81,11 +81,17 @@ test('reference vendors carry no fabricated rating, review count or price', asyn
   const { VENDORS, VENDOR_NOTE } = await import('../../src/data.js')
   const { PREWEDDING_STUDIOS } = await import('../../src/studios.js')
   const base = VENDORS.filter((v) => v.source !== 'prewedding')
-  assert.equal(base.length, 18)
+  assert.ok(base.length >= 40, 'content vendors ' + base.length)
   assert.equal(VENDORS.length, base.length + PREWEDDING_STUDIOS.length)
-  for (const v of VENDORS) for (const k of ['rating', 'reviews', 'price']) assert.ok(!(k in v), `vendor ${v.id} has ${k}`)
+  for (const v of VENDORS) for (const k of ['rating', 'reviews']) assert.ok(!(k in v), `vendor ${v.id} has ${k}`)
+  for (const v of VENDORS) if ('price' in v) assert.equal(typeof v.price, 'string', `vendor ${v.id} price must be sourced text`)
   assert.equal(new Set(VENDORS.map((v) => v.id)).size, VENDORS.length, 'vendor ids are unique')
-  assert.match(VENDOR_NOTE, /chưa được Plan Cưới xác minh/)
+  for (const v of base) {
+    assert.ok(v.src.length > 0, v.name + ' has sources')
+    for (const s of v.src) assert.match(s.url, /^https:\/\//, v.name)
+    if (v.priceText) assert.equal(typeof v.priceText, 'string')
+  }
+  assert.match(VENDOR_NOTE, /link nguồn/)
 })
 
 // Studio pre-wedding từ cẩm nang Canva: id cố định 101+, là studio ở TP.HCM, có link fanpage https, tên không trùng.
@@ -124,12 +130,12 @@ test('pre-wedding packages: valid kind, positive VND price, priceFrom is the min
 })
 
 // Ảnh minh họa Unsplash cho 18 nhà cung cấp tham khảo: đủ, file có thật, có tác giả.
-test('reference vendors have an existing stock photo with an author', async () => {
+// Mỗi nhà cung cấp có ít nhất 5 ảnh thật, tệp có trong public/.
+test('content vendors have at least 5 existing photos', async () => {
   const { VENDORS } = await import('../../src/data.js')
   const base = VENDORS.filter((v) => v.source !== 'prewedding')
   for (const v of base) {
-    assert.ok(v.stock, v.name)
-    assert.ok(existsSync(new URL('../../public' + v.stock.src, import.meta.url)), v.stock.src)
-    assert.match(v.stock.profile, /^https:\/\/unsplash\.com\/@\w/)
+    assert.ok(v.photos.length >= 5, v.name + ' photos ' + v.photos.length)
+    for (const p of v.photos) assert.ok(existsSync(new URL('../../public' + p, import.meta.url)), p)
   }
 })

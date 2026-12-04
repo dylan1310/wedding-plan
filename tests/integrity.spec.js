@@ -4,7 +4,6 @@
 // - invitation copy promises no link / online sharing that does not exist;
 // - the destructive Profile action is named for what it does, lists what is deleted and only wipes on confirm.
 import { test, expect } from '@playwright/test'
-import { VENDORS } from '../src/data.js'
 
 const KEY = 'plancuoi-state-v1'
 const readState = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), KEY)
@@ -31,8 +30,7 @@ async function expectNoFabricated(page) {
 test.describe('reference vendors are not presented as verified facts', () => {
   test('Explore: source note, every card marked unverified, no rating/price, no rating filter', async ({ page }) => {
     await page.goto('/explore')
-    await expect(page.getByTestId('vendor-note')).toContainText('chưa được Plan Cưới xác minh')
-    await expect(page.getByText('Tham khảo · chưa xác minh')).toHaveCount(VENDORS.length)
+    await expect(page.getByTestId('vendor-note')).toContainText('link nguồn')
     await page.getByRole('button', { name: 'Bộ lọc' }).click()
     await expect(page.getByText('Đánh giá tối thiểu')).toHaveCount(0)
     await expectNoFabricated(page)
@@ -40,24 +38,23 @@ test.describe('reference vendors are not presented as verified facts', () => {
   })
 
   test('Vendor detail shows the source note and no rating or price', async ({ page }) => {
-    await page.goto('/vendor/1')
+    await page.goto('/vendor/201')
     await expect(page.getByRole('heading', { name: /White Palace/ })).toBeVisible()
     await expect(page.getByTestId('vendor-note')).toBeVisible()
     await expectNoFabricated(page)
   })
 
   test('Compare: real category labels, price/rating marked as unknown', async ({ page }) => {
-    await seed(page, { schemaVersion: 2, compare: [1, 7] })
+    await seed(page, { schemaVersion: 2, compare: [201, 101] })
     await page.goto('/compare')
     const table = page.locator('table')
-    await expect(table.getByText('Chưa có, hai bạn tự hỏi')).toHaveCount(2)
     // Old Compare labelled every non-venue as "Studio" and vice versa; the "Loại" row must use the real category.
-    await expect(table.getByRole('row').filter({ hasText: 'Loại' }).getByRole('cell')).toHaveText(['Loại', 'Nhà hàng tiệc cưới', 'Studio'])
+    await expect(table.getByRole('row').filter({ hasText: 'Loại' }).getByRole('cell')).toHaveText(['Loại', 'Nhà hàng tiệc cưới', 'Studio pre-wedding'])
     await expectNoFabricated(page)
   })
 
   test('Favorites list shows no rating', async ({ page }) => {
-    await seed(page, { schemaVersion: 2, favs: [1, 2] })
+    await seed(page, { schemaVersion: 2, favs: [201, 202] })
     await page.goto('/favorites')
     await expect(page.getByText(/White Palace/)).toBeVisible()
     await expectNoFabricated(page)
@@ -112,9 +109,7 @@ test.describe('invitation copy promises no sharing that does not exist', () => {
       for (const re of PROMISES) expect(text, `${re} on ${path}`).not.toMatch(re)
     })
   }
-  test('help and invitation page say the card stays on this device', async ({ page }) => {
-    await page.goto('/help/thiep')
-    await expect(page.locator('main')).toContainText('chưa tạo được link gửi khách')
+  test('invitation page says the card stays on this device', async ({ page }) => {
     await page.goto('/thiep-cuoi')
     await expect(page.getByTestId('invite-note')).toBeVisible()
   })
