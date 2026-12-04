@@ -124,6 +124,12 @@ export const CATEGORY_GUIDE = {
     look: ['Tuổi vàng (10K, 14K, 18K) ghi trên hóa đơn', 'Mẫu đeo hàng ngày không vướng', 'Đôi nhẫn cùng bộ hay tách riêng'],
     ask: ['Giá vàng tính theo ngày nào, tiền công?', 'Khắc tên miễn phí không?', 'Thu đổi, làm mới, sửa size?'],
   },
+  planner: {
+    range: 'Bài tổng hợp còn liệt kê thêm nhiều đơn vị wedding planner ở TP.HCM chưa có ảnh trong app (xem link nguồn). Giá thường báo theo gói và quy mô tiệc, cần hỏi trực tiếp.',
+    src: [toplist('dich-vu-wedding-planner-tot-nhat-ho-chi-minh-11655', 'Dịch vụ Wedding Planner tốt nhất TP.HCM')],
+    look: ['Ảnh tiệc thật đã làm, cùng quy mô với tiệc của hai bạn', 'Planner lo trọn (lên kế hoạch, trang trí, điều phối) hay chỉ điều phối ngày cưới', 'Có làm việc được với nhà hàng hai bạn đã chọn không'],
+    ask: ['Gói đã gồm trang trí, MC, âm thanh ánh sáng chưa?', 'Bao nhiêu người điều phối trong ngày cưới?', 'Phí phát sinh khi đổi concept hoặc thêm khách?', 'Đặt cọc, hoàn cọc và lịch thanh toán?'],
+  },
   honeymoon: {
     look: ['Lịch trình có thời gian nghỉ riêng', 'Khách sạn, phòng cụ thể'],
     ask: ['Giá đã gồm vé máy bay, ăn uống chưa?', 'Phí hủy, đổi ngày?', 'Có quà cho cặp mới cưới không?'],

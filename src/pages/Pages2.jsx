@@ -61,7 +61,7 @@ export function Favorites() {
             <Link to={'/vendor/' + v.id} style={{ flex: 1, minWidth: 0 }}><b>{v.name}</b><br /><small className="muted">{CAT_LABEL[v.type]} · {v.area}</small></Link>
             <button className="iconbtn" aria-label={'Bỏ yêu thích ' + v.name} onClick={() => remove(v)}><Heart size={18} fill="var(--brand)" stroke="var(--brand)" /></button>
           </div>))
-        : <Empty title="Chưa có mục yêu thích" text="Nhấn nút tim ở trang Khám phá để lưu nhà cung cấp hai bạn thích." to="/explore" cta="Khám phá nhà cung cấp" />}
+        : <Empty title="Chưa có mục yêu thích" text="Nhấn nút tim ở mục Nhà cung cấp để lưu nhà cung cấp hai bạn thích." to="/explore" cta="Xem nhà cung cấp" />}
     </div>
   )
 }

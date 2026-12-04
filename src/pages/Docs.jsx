@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { groupOf } from '../groups.js'
+import { FavBadge } from './Group.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { Printer, Copy, BarChart3, Camera, Gem, Users, Flower2, HandCoins, Mic, HeartHandshake, MessageSquareText, Send } from 'lucide-react'
 import { useUi } from '../ui.jsx'
@@ -99,15 +101,16 @@ export function VendorDetail() {
   const nav = useNavigate()
   const id = +location.pathname.split('/').pop()
   const v = VENDORS.find((x) => x.id === id)
-  if (!v) return <div className="page"><div className="card"><h3>Không tìm thấy nhà cung cấp</h3><Link to="/explore" className="btn sm">Về Khám phá</Link></div></div>
+  if (!v) return <div className="page"><div className="card"><h3>Không tìm thấy nhà cung cấp</h3><Link to="/explore" className="btn sm">Về Nhà cung cấp</Link></div></div>
   const fav = s.favs.includes(v.id)
   const sent = (s.quotes || []).some((q) => q.id === v.id)
   const toggle = (k) => set({ [k]: s[k].includes(v.id) ? s[k].filter((x) => x !== v.id) : [...s[k], v.id] })
   return (
     <div className="page">
       <div className="card">
-        <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
+        <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Nhà cung cấp</Link>{groupOf(v.type) && <> › <Link to={groupOf(v.type).path}>{groupOf(v.type).label}</Link></>}</div>
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
+        <FavBadge v={v} />
         <p>{v.area}</p>
         {v.source === 'content' && <ContentDetail v={v} />}
         {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}

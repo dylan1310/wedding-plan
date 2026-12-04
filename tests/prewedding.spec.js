@@ -94,8 +94,8 @@ test('clicking a studio in Explore opens its detail: concepts in a lightbox, pri
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(v.name)
 })
 
-test('every Explore card name links to its detail page', async ({ page }) => {
-  await page.goto('/explore')
+test('every group card name links to its detail page', async ({ page }) => {
+  await page.goto('/tiec-cuoi')
   await page.getByRole('link', { name: 'Riverside Palace', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Riverside Palace' })).toBeVisible()
 })

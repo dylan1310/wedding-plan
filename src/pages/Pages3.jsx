@@ -196,7 +196,7 @@ export function Board() {
       <MyVendors cols={COLS} />
       <PreweddingTracker />
       <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Từ danh sách tham khảo</h2>
-      {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Khám phá để đưa vào bảng." /> :
+      {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Nhà cung cấp để đưa vào bảng." /> :
         <div className="vgrid">
           {COLS.map((c) => <Card key={c} title={c}>{items.filter((v) => (st[v.id] || ((s.quotes || []).some((q) => q.id === v.id) ? 'Đang báo giá' : 'Chưa chọn')) === c).map((v) =>
             <div key={v.id} className="row"><Link to={'/vendor/' + v.id}>{v.name}</Link>

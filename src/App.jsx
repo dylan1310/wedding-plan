@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom'
 import { Navigate } from 'react-router-dom'
-import { Home as HomeI, ClipboardList, Compass, Flower2, User, Heart, Lock } from 'lucide-react'
+import { Home as HomeI, ClipboardList, Store, User, Heart, Lock } from 'lucide-react'
 import { useStore } from './store.jsx'
 import { ErrorBoundary } from './Recovery.jsx'
 import { UiProvider, BackButton } from './ui.jsx'
@@ -9,7 +9,9 @@ import { isRootTab, RETIRED_ROUTES, FAKE_ROUTES, REMOVED_ROUTES } from './nav.js
 import Home from './pages/Home.jsx'
 import Prep from './pages/Prep.jsx'
 import Explore from './pages/Explore.jsx'
-import Flowers from './pages/Flowers.jsx'
+import Group from './pages/Group.jsx'
+import { GROUPS, GROUP_PATHS } from './groups.js'
+import { catIcon } from './icons.js'
 import Me from './pages/Me.jsx'
 import { Budget, Guests, Compare } from './pages/Tools.jsx'
 import { NotFound } from './pages/Misc.jsx'
@@ -23,10 +25,11 @@ import { COUPLE } from './couple.js'
 // Couple wordmark: short names with a serif italic ampersand. Names come from couple.js only.
 const Wordmark = () => <span className="wordmark">{COUPLE.shortA}<i>&amp;</i>{COUPLE.shortB}</span>
 
-const NAV = [
-  ['/', 'Trang chủ', HomeI], ['/prep', 'Chuẩn bị', ClipboardList], ['/explore', 'Khám phá', Compass],
-  ['/hoa', 'Hoa cưới', Flower2], ['/me', 'Của tôi', User],
-]
+// Desktop: Trang chủ, Chuẩn bị, nhóm "Nhà cung cấp" (6 mục con), Của tôi.
+// Mobile: 4 nút; "Nhà cung cấp" mở trang tổng (/explore) dẫn tới 6 nhóm.
+const NAV_TOP = [['/', 'Trang chủ', HomeI], ['/prep', 'Chuẩn bị', ClipboardList]]
+const NAV_END = [['/me', 'Của tôi', User]]
+const inVendors = (p) => p === '/explore' || GROUP_PATHS.includes(p) || /^\/(vendor|venue|studio|product|vendors|compare|favorites|so-sanh-studio)(\/|$)/.test(p)
 
 function DataNotice() {
   const { saveFailed, notice, dismissNotice } = useStore()
@@ -60,8 +63,16 @@ export default function App() {
     <div className="shell">
       <aside className="side" aria-label="Điều hướng chính" data-testid="app-tab-bar">
         <div className="logo"><Wordmark /><small>Plan Cưới</small></div>
-        {NAV.map(([to, label, Icon]) => (
+        {NAV_TOP.map(([to, label, Icon]) => (
           <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => 'nav' + (isActive ? ' on' : '')}><Icon size={22} aria-hidden="true" />{label}</NavLink>
+        ))}
+        <NavLink to="/explore" className={'nav hub' + (inVendors(loc.pathname) ? ' on' : '')}><Store size={22} aria-hidden="true" />Nhà cung cấp</NavLink>
+        <NavLink to="/explore" end className="grp-h">Nhà cung cấp</NavLink>
+        {GROUPS.map((g) => { const Icon = catIcon(g.types[0]); return (
+          <NavLink key={g.path} to={g.path} className={({ isActive }) => 'nav sub' + (isActive ? ' on' : '')}><Icon size={18} aria-hidden="true" />{g.label}</NavLink>
+        ) })}
+        {NAV_END.map(([to, label, Icon]) => (
+          <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' on' : '')}><Icon size={22} aria-hidden="true" />{label}</NavLink>
         ))}
         <p className="note-local"><Lock size={14} aria-hidden="true" style={{ flex: 'none', marginTop: 2 }} />Dữ liệu chỉ lưu trên thiết bị này</p>
       </aside>
@@ -79,7 +90,12 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/prep" element={<Prep />} />
           <Route path="/explore" element={<Explore />} />
-          <Route path="/hoa" element={<Flowers />} />
+          <Route path="/tiec-cuoi" element={<Group />} />
+          <Route path="/chup-anh" element={<Group />} />
+          <Route path="/trang-phuc" element={<Group />} />
+          <Route path="/nhan-trang-suc" element={<Group />} />
+          <Route path="/hoa" element={<Group />} />
+          <Route path="/wedding-planner" element={<Group />} />
           <Route path="/me" element={<Me />} />
           <Route path="/budget" element={<Budget />} />
           <Route path="/guests" element={<Guests />} />

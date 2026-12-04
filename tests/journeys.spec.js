@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStor
 test('app loads and sidebar navigation works', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('main')).toBeVisible()
-  for (const [name, url] of [['Chuẩn bị', /\/prep/], ['Khám phá', /\/explore/], ['Hoa cưới', /\/hoa/], ['Của tôi', /\/me/], ['Trang chủ', /\/$/]]) {
+  for (const [name, url] of [['Chuẩn bị', /\/prep/], ['Nhà cung cấp', /\/explore/], ['Tiệc cưới', /\/tiec-cuoi/], ['Chụp ảnh', /\/chup-anh/], ['Trang phục & làm đẹp', /\/trang-phuc/], ['Nhẫn & trang sức', /\/nhan-trang-suc/], ['Hoa & tráp', /\/hoa/], ['Wedding planner', /\/wedding-planner/], ['Của tôi', /\/me/], ['Trang chủ', /\/$/]]) {
     await page.locator('aside').getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(url)
     await expect(page.locator('main h1')).toHaveCount(1)
@@ -90,7 +90,7 @@ test('prep: add custom task, tick it, persists', async ({ page }) => {
 })
 
 test('favorites: heart a vendor, appears in favorites, survives reload', async ({ page }) => {
-  await page.goto('/explore')
+  await page.goto('/explore?q=a')
   await page.getByRole('button', { name: 'Yêu thích' }).first().click()
   await expect.poll(async () => ((await state(page)).favs || []).length).toBe(1)
   await page.getByRole('link', { name: 'Yêu thích' }).first().click().catch(() => {})
@@ -101,7 +101,7 @@ test('favorites: heart a vendor, appears in favorites, survives reload', async (
 })
 
 test('favorites are not capped (regression: only last 3 were kept)', async ({ page }) => {
-  await page.goto('/explore')
+  await page.goto('/explore?q=a')
   const hearts = page.getByRole('button', { name: 'Yêu thích' })
   for (let i = 0; i < 5; i++) await hearts.nth(i).click()
   await expect.poll(async () => ((await state(page)).favs || []).length).toBe(5)

@@ -1,6 +1,9 @@
 // Navigation helpers shared by the shell and the Back button (plain JS so unit tests can import it).
 
-export const ROOT_TABS = ['/', '/prep', '/explore', '/hoa', '/me']
+import { GROUP_PATHS } from './groups.js'
+
+// Trang gốc: không có nút quay lại. Gồm 6 trang nhóm nhà cung cấp (mục menu riêng trên desktop).
+export const ROOT_TABS = ['/', '/prep', '/explore', ...GROUP_PATHS, '/me']
 
 export const isRootTab = (path) => ROOT_TABS.includes(path.replace(/\/+$/, '') || '/')
 

@@ -24,7 +24,7 @@ export const CRITICAL = [
 export const EXPLORE_CATS = [
   ['all', 'Tất cả', '❤️'], ['venue', 'Nhà hàng tiệc cưới', '🏛️'], ['studio', 'Studio pre-wedding', '📸'], ['flower', 'Hoa cưới', '💐'],
   ['dress', 'Váy cưới', '👗'], ['aodai', 'Áo dài cưới', '👘'], ['vest', 'Vest cưới', '🤵'], ['makeup', 'Trang điểm', '💄'],
-  ['propose', 'Nhẫn cầu hôn', '💎'], ['ring', 'Nhẫn cưới', '💍'], ['jewelry', 'Trang sức cưới', '📿'], ['tray', 'Tráp ăn hỏi', '🎁'],
+  ['propose', 'Nhẫn cầu hôn', '💎'], ['ring', 'Nhẫn cưới', '💍'], ['jewelry', 'Trang sức cưới', '📿'], ['tray', 'Tráp ăn hỏi', '🎁'], ['planner', 'Wedding planner', '📋'],
 ]
 
 // Ghi chú chung cho danh sách nhà cung cấp. Mọi thông tin có link nguồn ở trang chi tiết.
