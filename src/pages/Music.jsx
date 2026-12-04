@@ -11,7 +11,10 @@ import { SLOTS, CORE_SLOTS, SONGS, SUGGEST, FOLDER_LABEL, DRIVE_FOLDER, songById
 
 function Player({ song }) {
   const src = embedUrl(song)
-  if (!src) return <p className="muted" style={{ fontSize: 14, margin: '4px 0 10px' }}>Link này không phát trong trang được. <a href={openUrl(song)} target="_blank" rel="noreferrer">Mở link</a></p>
+  if (!src) {
+    const url = openUrl(song)
+    return <p className="muted" style={{ fontSize: 14, margin: '4px 0 10px' }}>{url ? <>Link này không phát trong trang được. <a href={url} target="_blank" rel="noreferrer">Mở link</a></> : 'Bài này chưa có link nghe được.'}</p>
+  }
   const yt = src.includes('youtube')
   return (
     <iframe
@@ -66,7 +69,7 @@ export default function Music() {
   const play = (key) => setPlaying((cur) => (cur === key ? '' : key))
   const picked = (slot, id) => Array.isArray(picks[slot]) && picks[slot].includes(id)
   const picked2 = (pk, slot, id) => Array.isArray(pk[slot]) && pk[slot].includes(id)
-  const doneSlots = CORE_SLOTS.filter((x) => Array.isArray(picks[x.id]) && picks[x.id].length).length
+  const doneSlots = CORE_SLOTS.filter((x) => Array.isArray(picks[x.id]) && picks[x.id].some((id) => songById(id, mine))).length
 
   const addSong = (slot, title, url) => {
     const t = title.trim(); const u = url.trim()
@@ -95,8 +98,9 @@ export default function Music() {
 
   const backup = SONGS.filter((x) => x.folder === 'backup')
   const chosenOf = (id) => (Array.isArray(picks[id]) ? picks[id] : []).map((x) => songById(x, mine)).filter(Boolean)
+  const openSlot = (id) => { setOpen(id); setForm({ title: '', url: '' }) }
   const jump = (id) => {
-    setOpen(id)
+    openSlot(id)
     requestAnimationFrame(() => document.getElementById('card-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
   const menuItem = (sl) => {
@@ -147,7 +151,7 @@ export default function Music() {
         const isOpen = open === sl.id
         return (
           <div className="card" key={sl.id} id={'card-' + sl.id} data-testid={'music-slot-' + sl.id} style={{ scrollMarginTop: 72 }}>
-            <button type="button" className="hd" style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', textAlign: 'left' }} aria-expanded={isOpen} aria-controls={'slot-' + sl.id} onClick={() => setOpen(isOpen ? '' : sl.id)}>
+            <button type="button" className="hd" style={{ display: 'flex', width: '100%', gap: 10, alignItems: 'center', textAlign: 'left' }} aria-expanded={isOpen} aria-controls={'slot-' + sl.id} onClick={() => openSlot(isOpen ? '' : sl.id)}>
               <span className="tag red" aria-hidden="true">{n + 1}</span>
               <span className="grow" style={{ flex: 1 }}>
                 <b style={{ display: 'block' }}>{sl.title}{sl.extra && <span className="tag" style={{ marginLeft: 6 }}>Gợi ý</span>}</b>

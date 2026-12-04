@@ -60,6 +60,9 @@ test('parseSongUrl / embedUrl: Drive, YouTube, other, invalid', () => {
   assert.equal(embedUrl({ url: 'https://zingmp3.vn/x' }), null)
   assert.equal(embedUrl(SONGS[0]), `https://drive.google.com/file/d/${SONGS[0].id}/preview`)
   assert.equal(openUrl(SONGS[0]), `https://drive.google.com/file/d/${SONGS[0].id}/view`)
+  // url từ tệp sao lưu nhập vào không phải http(s) thì không thành link
+  assert.equal(openUrl({ id: 'ms-1', title: 'x', url: 'javascript:alert(1)' }), '')
+  assert.equal(openUrl({ id: 'ms-1', title: 'x' }), '')
 })
 
 test('playlistText lists every slot with chosen songs and links', () => {

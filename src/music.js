@@ -140,7 +140,8 @@ export function embedUrl(song) {
   if (p.kind === 'youtube') return `https://www.youtube-nocookie.com/embed/${p.id}`
   return null
 }
-export const openUrl = (song) => (song?.folder ? `https://drive.google.com/file/d/${song.id}/view` : song?.url || '')
+// Chỉ trả link http(s): bài tự thêm có thể đến từ tệp sao lưu nhập vào, không tin url trong đó.
+export const openUrl = (song) => (song?.folder ? `https://drive.google.com/file/d/${song.id}/view` : parseSongUrl(song?.url)?.url || '')
 export const ytSearch = (q) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q)
 
 // Bài hiển thị trong một mục: bài Drive của mục + bài tự thêm của mục + bài đã chọn từ nơi khác (backup/gợi ý).
