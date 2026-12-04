@@ -5,6 +5,7 @@ import { useUi } from '../ui.jsx'
 import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 import { displayName } from '../couple.js'
+import { PREWEDDING_GUIDE } from '../studios.js'
 
 const dateStr = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : '[ngày cưới]')
 const who = (s) => displayName(s.name)
@@ -106,6 +107,8 @@ export function VendorDetail() {
         <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
         <p>{v.area}</p>
+        {v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
+        {v.source === 'prewedding' && <p className="muted" style={{ fontSize: 14 }}>Nguồn: cẩm nang <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">{PREWEDDING_GUIDE.title}</a> của {PREWEDDING_GUIDE.author}. Giá và gói chụp xem trong cẩm nang hoặc hỏi studio.</p>}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
         <div className="chips">
           <button className="btn sm secondary" aria-pressed={fav} onClick={() => toggle('favs')}>{fav ? 'Đã yêu thích' : 'Yêu thích'}</button>

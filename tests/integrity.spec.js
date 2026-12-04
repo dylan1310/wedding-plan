@@ -1,9 +1,10 @@
 // Data-integrity and UX-copy regressions (2026-11-16):
-// - the 18 reference vendors carry no fabricated ratings, review counts or prices anywhere in the UI;
+// - the reference vendors carry no fabricated ratings, review counts or prices anywhere in the UI;
 // - the couple can record their own vendors (add, edit, status, delete + undo, persists, in backup);
 // - invitation copy promises no link / online sharing that does not exist;
 // - the destructive Profile action is named for what it does, lists what is deleted and only wipes on confirm.
 import { test, expect } from '@playwright/test'
+import { VENDORS } from '../src/data.js'
 
 const KEY = 'plancuoi-state-v1'
 const readState = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '{}'), KEY)
@@ -31,7 +32,7 @@ test.describe('reference vendors are not presented as verified facts', () => {
   test('Explore: source note, every card marked unverified, no rating/price, no rating filter', async ({ page }) => {
     await page.goto('/explore')
     await expect(page.getByTestId('vendor-note')).toContainText('chưa được Plan Cưới xác minh')
-    await expect(page.getByText('Tham khảo · chưa xác minh')).toHaveCount(18)
+    await expect(page.getByText('Tham khảo · chưa xác minh')).toHaveCount(VENDORS.length)
     await page.getByRole('button', { name: 'Bộ lọc' }).click()
     await expect(page.getByText('Đánh giá tối thiểu')).toHaveCount(0)
     await expectNoFabricated(page)
