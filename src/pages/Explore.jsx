@@ -10,7 +10,6 @@ const LABEL = Object.fromEntries(EXPLORE_CATS.map(([k, l]) => [k, l]))
 export default function Explore() {
   const [sp, setSp] = useSearchParams()
   const { s, set } = useStore()
-  const [tab, setTab] = useState('vendors')
   const [filterOpen, setFilterOpen] = useState(false)
   const type = sp.get('type') || 'all'
   const q = (sp.get('q') || '').toLowerCase()
@@ -23,15 +22,14 @@ export default function Explore() {
   const Card = (v) => (
     <div className="vcard" key={v.id}>
       <Link to={'/vendor/' + v.id} tabIndex={-1} aria-hidden="true" title={'Xem chi tiết ' + v.name} style={{ display: 'block', color: 'inherit' }}>
-        {v.photos?.length ? <div className="vimg" style={{ padding: 0, overflow: 'hidden' }}><img src={v.photos[0]} alt={'Ảnh concept của ' + v.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /></div> :
-          v.stock ? <div className="vimg" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}><img src={v.stock.src} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /><span style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: 'rgba(0,0,0,.55)', color: '#fff' }}>Ảnh minh họa</span></div> :
+        {v.photos?.length ? <div className="vimg" style={{ padding: 0, overflow: 'hidden', position: 'relative' }}><img src={v.photos[0]} alt={'Ảnh ' + v.name} loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 38%' }} /><span style={{ position: 'absolute', right: 6, bottom: 6, fontSize: 11, padding: '1px 6px', borderRadius: 6, background: 'rgba(0,0,0,.55)', color: '#fff' }}>{v.photos.length} ảnh</span></div> :
           <div className="vimg" aria-hidden="true">{(() => { const I = catIcon(v.type); return <I size={36} strokeWidth={1.5} /> })()}</div>}
       </Link>
       <div className="vbody">
         <div className="m">{LABEL[v.type]} · {v.area}</div>
         <Link className="t" to={'/vendor/' + v.id} title={'Xem chi tiết ' + v.name} style={{ color: 'inherit', textDecoration: 'none' }}>{v.name}</Link>
         {v.priceFrom && <div className="m" style={{ marginTop: 2 }}>Từ {fmt(v.priceFrom)} · {v.pkgs.length} gói</div>}
-        <div className="m" style={{ marginTop: 2 }}>Tham khảo · chưa xác minh</div>
+        {v.priceText && <div className="m" style={{ marginTop: 2 }}>{v.priceText}</div>}
         <div className="vact">
           <button className={'btn' + (s.compare.includes(v.id) ? ' on' : '')} onClick={() => tog('compare', v.id)}><Scale size={13} style={{ verticalAlign: -2 }} /> So sánh</button>
           <button className="heart" aria-label="Yêu thích" aria-pressed={s.favs.includes(v.id)} onClick={() => tog('favs', v.id)}><Heart size={16} fill={s.favs.includes(v.id) ? 'var(--danger)' : 'none'} stroke={s.favs.includes(v.id) ? 'var(--danger)' : 'currentColor'} /></button>
@@ -46,15 +44,8 @@ export default function Explore() {
   return (
     <div className="page">
       <h1 style={{ fontSize: 30 }}>Khám phá</h1>
-      <p style={{ color: 'var(--mut)', marginBottom: 16 }}>Danh sách nhà cung cấp để tham khảo và nhà cung cấp của riêng hai bạn</p>
-      <div className="utabs">
-        <button className={tab === 'vendors' ? 'on' : ''} onClick={() => setTab('vendors')}>Nhà cung cấp</button>
-        <button className={tab === 'info' ? 'on' : ''} onClick={() => setTab('info')}>Kinh nghiệm</button>
-      </div>
+      <p style={{ color: 'var(--mut)', marginBottom: 16 }}>Nhà cung cấp đã research cho hai bạn: ảnh thật, liên hệ, giá có nguồn</p>
 
-      {tab === 'info' ? (
-        <div className="card"><h3>Kinh nghiệm</h3><p>Kinh nghiệm chuẩn bị cưới nằm ở Cẩm nang. <Link className="link" to="/cam-nang">Xem Cẩm nang cưới</Link></p></div>
-      ) : (<>
         <div className="card" role="note" data-testid="vendor-note">
           <p>{VENDOR_NOTE}</p>
           <Link to="/board" className="btn sm secondary" style={{ marginTop: 8 }}>Thêm nhà cung cấp của hai bạn</Link>
@@ -84,7 +75,6 @@ export default function Explore() {
           {list.slice(0, 4).map(Card)}
           {list.slice(4).map(Card)}
         </div>
-      </>)}
     </div>
   )
 }

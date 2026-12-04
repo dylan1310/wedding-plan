@@ -5,6 +5,7 @@ import { useUi } from '../ui.jsx'
 import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 import { displayName } from '../couple.js'
+import ContentDetail from './ContentDetail.jsx'
 import StudioDetail from './StudioDetail.jsx'
 import VendorInsight from './VendorInsight.jsx'
 
@@ -108,11 +109,8 @@ export function VendorDetail() {
         <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
         <p>{v.area}</p>
-        {v.stock && <figure style={{ margin: '8px 0' }} data-testid="vendor-stock">
-          <img src={v.stock.src} alt="Ảnh minh họa, không phải ảnh của nhà cung cấp" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
-          <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>Ảnh minh họa, không phải ảnh của {v.name}. Ảnh: <a className="link" href={v.stock.profile + '?utm_source=plan_cuoi&utm_medium=referral'} target="_blank" rel="noopener noreferrer">{v.stock.user}</a> trên <a className="link" href="https://unsplash.com/?utm_source=plan_cuoi&utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a>.</figcaption>
-        </figure>}
-        {v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
+        {v.source === 'content' && <ContentDetail v={v} />}
+        {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
         <VendorInsight v={v} />
         {v.source === 'prewedding' && <StudioDetail v={v} />}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>

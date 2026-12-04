@@ -34,7 +34,7 @@ function Lightbox({ list, at, setAt, label }) {
   )
 }
 
-function Gallery({ list, label, testid, ratio, fit = 'cover' }) {
+export function Gallery({ list, label, testid, ratio, fit = 'cover' }) {
   const [at, setAt] = useState(null)
   return <>
     <div data-testid={testid} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 }}>
