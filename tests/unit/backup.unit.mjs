@@ -79,8 +79,23 @@ test('non-array myVendors is rejected', () => assert.match(b.parseBackup(withVen
 // Danh sách tham khảo: không có điểm đánh giá, số lượt đánh giá hay giá bịa đặt; có ghi chú nguồn.
 test('reference vendors carry no fabricated rating, review count or price', async () => {
   const { VENDORS, VENDOR_NOTE } = await import('../../src/data.js')
-  assert.equal(VENDORS.length, 18)
+  const { PREWEDDING_STUDIOS } = await import('../../src/studios.js')
+  const base = VENDORS.filter((v) => v.source !== 'prewedding')
+  assert.equal(base.length, 18)
+  assert.equal(VENDORS.length, base.length + PREWEDDING_STUDIOS.length)
   for (const v of VENDORS) for (const k of ['rating', 'reviews', 'price']) assert.ok(!(k in v), `vendor ${v.id} has ${k}`)
-  assert.equal(new Set(VENDORS.map((v) => v.id)).size, 18)
+  assert.equal(new Set(VENDORS.map((v) => v.id)).size, VENDORS.length, 'vendor ids are unique')
   assert.match(VENDOR_NOTE, /chưa được Plan Cưới xác minh/)
+})
+
+// Studio pre-wedding từ cẩm nang Canva: id cố định 101+, là studio ở TP.HCM, có link fanpage https, tên không trùng.
+test('pre-wedding studios: stable ids, HCM studios with an https fanpage, unique names', async () => {
+  const { PREWEDDING_STUDIOS, PREWEDDING_GUIDE } = await import('../../src/studios.js')
+  assert.equal(PREWEDDING_STUDIOS.length, 25)
+  PREWEDDING_STUDIOS.forEach((v, i) => {
+    assert.equal(v.id, 101 + i); assert.equal(v.type, 'studio'); assert.equal(v.area, 'TP.HCM')
+    assert.match(v.link, /^https:\/\/www\.(facebook|instagram)\.com\//, v.name)
+  })
+  assert.equal(new Set(PREWEDDING_STUDIOS.map((v) => v.name.toLowerCase())).size, 25)
+  assert.match(PREWEDDING_GUIDE.url, /^https:\/\/www\.canva\.com\/design\//)
 })

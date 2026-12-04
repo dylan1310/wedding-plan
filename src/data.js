@@ -1,3 +1,4 @@
+import { PREWEDDING_STUDIOS } from './studios.js'
 export const STAGES = [
   { id: 1, title: 'Bắt đầu chuẩn bị đám cưới', from: 365, to: 183, tasks: [
     'Thống nhất ngân sách và quy mô tiệc', 'Chọn ngày cưới (xem ngày tốt, tuổi)', 'Hai bên gia đình gặp mặt, bàn kế hoạch',
@@ -57,6 +58,9 @@ export const VENDORS = [
   { id: 17, type: 'honeymoon', name: 'Du lịch Phú Quốc 4N3Đ', area: 'Phú Quốc, Kiên Giang', img: 4 },
   { id: 18, type: 'vest', name: 'Vest Men Studio', area: 'Quận 10, TP.HCM', img: 6 },
 ]
+
+// Studio pre-wedding từ cẩm nang Canva (src/studios.js), id 101+.
+VENDORS.push(...PREWEDDING_STUDIOS)
 
 export const TIPS = [
   ['Lễ dạm ngõ cần chuẩn bị gì', 'le-dam-ngo-can-chuan-bi-gi'],

@@ -7,6 +7,7 @@ import { wipeAllData } from '../backup.js'
 import { clearAi } from '../ai.js'
 import { Pencil, Trash2 } from 'lucide-react'
 import { VENDORS, TIPS, EXPLORE_CATS, daysTo } from '../data.js'
+import { PREWEDDING_STUDIOS, PREWEDDING_GUIDE } from '../studios.js'
 import { useUi } from '../ui.jsx'
 import { removeAt, insertAt } from '../plan.js'
 
@@ -253,14 +254,42 @@ function MyVendors({ cols }) {
   )
 }
 
+// Theo dõi studio pre-wedding: luôn hiện đủ danh sách từ cẩm nang, trạng thái lưu chung trong vstatus (theo id).
+const PW_COLS = ['Chưa xem', 'Đã xem fanpage', 'Đang báo giá', 'Đã đặt lịch', 'Không chọn']
+function PreweddingTracker() {
+  const { s, set } = useStore()
+  const st = s.vstatus || {}
+  const [only, setOnly] = useState('')
+  const status = (v) => (PW_COLS.includes(st[v.id]) ? st[v.id] : ((s.quotes || []).some((q) => q.id === v.id) ? 'Đang báo giá' : 'Chưa xem'))
+  const list = PREWEDDING_STUDIOS.filter((v) => !only || status(v) === only)
+  const count = (c) => PREWEDDING_STUDIOS.filter((v) => status(v) === c).length
+  return (
+    <section aria-label="Studio pre-wedding" data-testid="prewedding-tracker">
+      <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Studio pre-wedding ({PREWEDDING_STUDIOS.length})</h2>
+      <p className="muted" style={{ marginBottom: 8 }}>Từ cẩm nang <a className="link" href={PREWEDDING_GUIDE.url} target="_blank" rel="noopener noreferrer">{PREWEDDING_GUIDE.title}</a> của {PREWEDDING_GUIDE.author}. Chưa được Plan Cưới xác minh; giá và gói chụp xem trong cẩm nang hoặc hỏi studio.</p>
+      <div className="chips" style={{ marginBottom: 8 }}>
+        <button className={'chip2' + (!only ? ' on' : '')} aria-pressed={!only} onClick={() => setOnly('')}>Tất cả</button>
+        {PW_COLS.map((c) => <button key={c} className={'chip2' + (only === c ? ' on' : '')} aria-pressed={only === c} onClick={() => setOnly(c)}>{c} ({count(c)})</button>)}
+      </div>
+      {list.length === 0 ? <Empty title="Không có studio ở trạng thái này" text="Chọn Tất cả để xem lại toàn bộ." /> :
+        <div className="card">{list.map((v) => (
+          <div key={v.id} className="row" data-testid="prewedding-studio" style={{ alignItems: 'center', gap: 8 }}>
+            <span style={{ flex: 1, minWidth: 0 }}><Link to={'/vendor/' + v.id}>{v.name}</Link><br /><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" aria-label={"Fanpage " + v.name}>Fanpage</a></span>
+            <select aria-label={'Trạng thái ' + v.name} value={status(v)} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{PW_COLS.map((c) => <option key={c}>{c}</option>)}</select>
+          </div>))}</div>}
+    </section>
+  )
+}
+
 export function Board() {
   const { s, set } = useStore()
   const COLS = ['Chưa chọn', 'Đang báo giá', 'Đã đặt lịch']
   const st = s.vstatus || {}
-  const items = VENDORS.filter((v) => s.favs.includes(v.id) || (s.quotes || []).some((q) => q.id === v.id))
+  const items = VENDORS.filter((v) => v.source !== 'prewedding' && (s.favs.includes(v.id) || (s.quotes || []).some((q) => q.id === v.id)))
   return (
     <div className="page"><Back title="Bảng nhà cung cấp" />
       <MyVendors cols={COLS} />
+      <PreweddingTracker />
       <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Từ danh sách tham khảo</h2>
       {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Khám phá để đưa vào bảng." /> :
         <div className="vgrid">
