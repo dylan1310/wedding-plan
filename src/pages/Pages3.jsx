@@ -6,7 +6,7 @@ import { readRaw, writeRaw, flushStorage } from '../storage.js'
 import { wipeAllData } from '../backup.js'
 import { clearAi } from '../ai.js'
 import { Pencil, Trash2 } from 'lucide-react'
-import { VENDORS, TIPS, EXPLORE_CATS, daysTo, fmt } from '../data.js'
+import { VENDORS, EXPLORE_CATS, daysTo, fmt } from '../data.js'
 import { PREWEDDING_STUDIOS, PREWEDDING_GUIDE } from '../studios.js'
 import { useUi } from '../ui.jsx'
 import { removeAt, insertAt } from '../plan.js'
@@ -30,58 +30,6 @@ export function Profile() {
       </Card>
     </div>
   )
-}
-
-export function Mail() {
-  const [to, setTo] = useState(''), [sub, setSub] = useState(''), [body, setBody] = useState('')
-  const href = `mailto:${to}?subject=${encodeURIComponent(sub)}&body=${encodeURIComponent(body)}`
-  return (
-    <div className="page"><Back title="Hộp thư" />
-      <Card title="Soạn thư cho nhà cung cấp">
-        <label className="field">Đến<input value={to} onChange={(e) => setTo(e.target.value)} placeholder="email@nhacungcap.vn" /></label>
-        <label className="field">Tiêu đề<input value={sub} onChange={(e) => setSub(e.target.value)} /></label>
-        <label className="field">Nội dung<textarea rows="5" value={body} onChange={(e) => setBody(e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10 }} /></label>
-        <a className="btn sm" href={href}>Mở bằng ứng dụng email</a>
-      </Card>
-      <p className="muted" style={{ fontSize: 14 }}>Plan Cưới không gửi thư thay hai bạn và không lưu thư. Nút trên mở ứng dụng email trên máy.</p>
-    </div>
-  )
-}
-
-const GUIDES = [
-  ['kham-pha', 'Khám phá nhà cung cấp', 'Vào Khám phá, chọn danh mục, lọc theo khu vực và giá. Bấm tim để lưu, bấm So sánh để đặt cạnh nhau.'],
-  ['chuan-bi', 'Dùng danh sách việc cần làm', 'Tab Chuẩn bị chia việc theo 5 giai đoạn. Tick khi xong, thêm việc riêng, xem lịch âm trên lịch tháng.'],
-  ['ngan-sach', 'Quản lý ngân sách', 'Đặt tổng ngân sách, nhập thực chi từng hạng mục, xem báo cáo phân tích ở mục Tài liệu.'],
-  ['hoi-hoa', 'Hỏi Hoa', 'Hỏi nhanh về chi phí, thứ tự lễ, thủ tục. Hoa trả lời theo thông tin hai bạn đã nhập.'],
-  ['du-lieu', 'Sao lưu dữ liệu', 'Dữ liệu chỉ nằm trên thiết bị này. Vào Của tôi › Sao lưu dữ liệu để tải tệp sao lưu, và dùng Khôi phục hoặc Gộp trên thiết bị khác.'],
-  ['thiep', 'Thiệp cưới', 'Chọn mẫu, nhập tên, ngày, địa điểm và lời mời, rồi bấm Xem để xem thiệp trên máy này. Plan Cưới chưa tạo được link gửi khách: thiệp chỉ nằm trên thiết bị này. Muốn gửi, hai bạn chụp màn hình thiệp rồi gửi qua ứng dụng nhắn tin.'],
-]
-export function Help() {
-  return (
-    <div className="page"><h1 className="ptitle">Hướng dẫn sử dụng</h1>
-      <Card>{GUIDES.map(([id, t]) => <Link key={id} to={'/help/' + id} className="row"><b style={{ fontWeight: 600 }}>{t}</b><span aria-hidden="true">›</span></Link>)}</Card>
-      <Link to="/tutorial" className="btn sm">Xem hướng dẫn nhanh</Link>
-    </div>
-  )
-}
-export function HelpGuide() {
-  const { guideId } = useParams(); const g = GUIDES.find((x) => x[0] === guideId)
-  return <div className="page"><Back title="Hướng dẫn" /><Card title={g ? g[1] : 'Không tìm thấy'}><p>{g ? g[2] : 'Bài hướng dẫn này không tồn tại.'}</p></Card></div>
-}
-export function Tutorial() {
-  const steps = [['Đặt ngày cưới và ngân sách', '/me'], ['Làm theo checklist giai đoạn', '/prep'], ['Khám phá và lưu nhà cung cấp', '/explore'], ['Hỏi Hoa khi cần tư vấn', '/hoa'], ['Xuất tài liệu ngày cưới', '/documents']]
-  return <div className="page"><Back title="Hướng dẫn nhanh" /><Card>{steps.map(([t, to], i) => <Link key={t} to={to} className="row"><span><b>{i + 1}.</b> {t}</span><span>›</span></Link>)}</Card></div>
-}
-
-const LEGAL = {
-  terms: ['Điều khoản sử dụng', ['Plan Cưới là ứng dụng hỗ trợ lên kế hoạch cưới.', 'Plan Cưới không bán dịch vụ và không đứng giữa giao dịch. Thông tin nhà cung cấp trong ứng dụng chỉ để tham khảo; hai bạn tự liên hệ và thoả thuận với nhà cung cấp.', 'Người dùng chịu trách nhiệm về thông tin mình nhập.', 'Các công cụ xem ngày, tuổi chỉ để tham khảo.']],
-  privacy: ['Chính sách bảo mật', ['Plan Cưới không có tài khoản hay máy chủ. Kế hoạch chỉ lưu trên thiết bị này (trong ứng dụng, hoặc trong trình duyệt nếu dùng bản web).', 'Plan Cưới không gửi dữ liệu kế hoạch cho ai. Chỉ khi hai bạn hỏi Hoa hoặc dùng công cụ AI bằng khoá API của mình, nội dung câu hỏi (và ảnh nếu có đính kèm) được gửi tới nhà cung cấp AI hai bạn đã chọn.', 'Khoá AI lưu riêng trên thiết bị và không nằm trong bản sao lưu.', 'Có thể xoá toàn bộ dữ liệu ở Cài đặt › Xoá toàn bộ dữ liệu.']],
-  'location-terms': ['Điều khoản dịch vụ dựa trên vị trí', ['Vị trí chỉ dùng để gợi ý nhà cung cấp gần bạn.', 'Bạn có thể từ chối quyền vị trí mà vẫn dùng bình thường.']],
-  'chinh-sach-bien-tap': ['Chính sách biên tập', ['Bài viết được biên soạn từ nguồn công khai và kinh nghiệm thực tế.', 'Nội dung được rà soát và cập nhật định kỳ.']],
-}
-export function Legal({ k }) {
-  const [t, items] = LEGAL[k]
-  return <div className="page"><Back title={t} /><Card title={t}><ul style={{ marginLeft: 20 }}>{items.map((i) => <li key={i} style={{ margin: '6px 0' }}>{i}</li>)}</ul></Card></div>
 }
 
 export function AccountDeletion() {
@@ -112,49 +60,6 @@ export function AccountDeletion() {
         {err && <p role="alert" data-testid="delete-error" style={{ marginTop: 8, color: 'var(--danger)' }}>{err}</p>}</Card>
     </div>
   )
-}
-
-export function CommunityWrite() {
-  const { s, set } = useStore(); const nav = useNavigate()
-  const [t, setT] = useState(''), [b, setB] = useState(''), [c, setC] = useState('Tâm sự')
-  const submit = (e) => {
-    e.preventDefault()
-    set({ posts: [{ id: Date.now(), t: t.trim(), b, c, d: new Date().toLocaleDateString('vi-VN') }, ...(s.posts || [])] })
-    nav('/community')
-  }
-  return (
-    <div className="page"><Back title="Viết bài" />
-      <Card><form onSubmit={submit}>
-        <label className="field">Chuyên mục<select value={c} onChange={(e) => setC(e.target.value)}>{['Tâm sự', 'Nhà hàng tiệc cưới', 'Chụp ảnh, váy, trang điểm', 'Trăng mật', 'Sắm đồ cưới', 'Góc chú rể', 'Ảnh kỷ niệm'].map((x) => <option key={x}>{x}</option>)}</select></label>
-        <label className="field">Tiêu đề<input required value={t} onChange={(e) => setT(e.target.value)} /></label>
-        <label className="field">Nội dung<textarea required rows="6" value={b} onChange={(e) => setB(e.target.value)} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10 }} /></label>
-        <button className="btn sm">Đăng bài</button>
-        <p className="muted" style={{ marginTop: 8, fontSize: 14 }}>Bài viết chỉ lưu trên thiết bị này, không đăng lên mạng.</p>
-      </form></Card>
-    </div>
-  )
-}
-export function PostDetail() {
-  const { s, set } = useStore(); const { id } = useParams(); const p = (s.posts || []).find((x) => String(x.id) === id)
-  const { confirm } = useUi(); const nav = useNavigate()
-  const [cm, setCm] = useState('')
-  if (!p) return <div className="page"><Back title="Bài viết" /><Empty title="Không tìm thấy bài viết" text="Bài viết có thể đã bị xoá." /></div>
-  const bm = (s.bookmarks || []).includes(p.id)
-  return (
-    <div className="page"><Back title={p.c} />
-      <Card title={p.t}><small>{p.d}</small><p style={{ whiteSpace: 'pre-wrap', margin: '10px 0' }}>{p.b}</p>
-        <button className="btn sm" onClick={() => set({ bookmarks: bm ? s.bookmarks.filter((x) => x !== p.id) : [...(s.bookmarks || []), p.id] })}>{bm ? 'Bỏ lưu' : 'Lưu bài'}</button>
-        <button className="btn sm danger-ghost" style={{ marginLeft: 8 }} onClick={async () => { if (await confirm({ title: 'Xoá bài viết?', body: 'Bài viết và bình luận sẽ bị xoá khỏi thiết bị này.', confirmLabel: 'Xoá', danger: true })) { set((q) => ({ posts: q.posts.filter((x) => x.id !== p.id) })); nav('/community', { replace: true }) } }}>Xoá</button></Card>
-      <Card title={`Bình luận (${(p.cm || []).length})`}>
-        {(p.cm || []).map((x, i) => <div key={i} className="row">{x}</div>)}
-        <input className="field" aria-label="Viết bình luận" value={cm} onChange={(e) => setCm(e.target.value)} placeholder="Viết bình luận" />
-        <button className="btn sm" onClick={() => { if (cm) { set({ posts: s.posts.map((x) => (x.id === p.id ? { ...x, cm: [...(x.cm || []), cm] } : x)) }); setCm('') } }}>Gửi</button></Card>
-    </div>
-  )
-}
-export function Bookmarks() {
-  const { s } = useStore(); const list = (s.posts || []).filter((p) => (s.bookmarks || []).includes(p.id))
-  return <div className="page"><Back title="Bài đã lưu" />{list.length ? list.map((p) => <Link key={p.id} to={'/community/' + p.id} className="card" style={{ display: 'block' }}><b>{p.t}</b></Link>) : <Empty title="Chưa lưu bài nào" text="Bấm Lưu bài ở trang bài viết." />}</div>
 }
 
 export function Schedule() {
@@ -234,7 +139,7 @@ function MyVendors({ cols }) {
         <label className="field">Tên nhà cung cấp<input value={f.name} onChange={field('name')} /></label>
         <label className="field">Loại<select value={f.type} onChange={field('type')}>{MV_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="field">Liên hệ (số điện thoại, email, trang web)<input value={f.contact} onChange={field('contact')} /></label>
-        <label className="field">Giá đã báo<input value={f.price} onChange={field('price')} placeholder="Ví dụ: 6.500.000đ/bàn" /></label>
+        <label className="field">Giá đã báo<input value={f.price} onChange={field('price')} placeholder="Ví dụ: 6.500.000đ mỗi bàn" /></label>
         <label className="field">Ghi chú<input value={f.note} onChange={field('note')} /></label>
         {err && <p role="alert" style={{ color: 'var(--danger)', marginBottom: 8 }}>{err}</p>}
         <div style={{ display: 'flex', gap: 8 }}>
@@ -291,7 +196,7 @@ export function Board() {
       <MyVendors cols={COLS} />
       <PreweddingTracker />
       <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Từ danh sách tham khảo</h2>
-      {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Khám phá để đưa vào bảng." /> :
+      {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Nhà cung cấp để đưa vào bảng." /> :
         <div className="vgrid">
           {COLS.map((c) => <Card key={c} title={c}>{items.filter((v) => (st[v.id] || ((s.quotes || []).some((q) => q.id === v.id) ? 'Đang báo giá' : 'Chưa chọn')) === c).map((v) =>
             <div key={v.id} className="row"><Link to={'/vendor/' + v.id}>{v.name}</Link>
@@ -301,23 +206,6 @@ export function Board() {
   )
 }
 
-export function Magazine() {
-  return <div className="page"><h1 className="ptitle">Tạp chí cưới</h1>{TIPS.map(([t, slug]) => <Link key={slug} to={'/blog/' + slug} className="card" style={{ display: 'block' }}><b>{t}</b></Link>)}</div>
-}
-
-const QUIZ = [['Phong cách tiệc?', ['Sang trọng', 'Ấm cúng', 'Hiện đại', 'Truyền thống']], ['Màu chủ đạo?', ['Hồng pastel', 'Trắng kem', 'Đỏ đô', 'Xanh sage']], ['Số khách?', ['Dưới 50', '50–150', '150–300', 'Trên 300']]]
-export function Taste() {
-  const { s, set } = useStore(); const [a, setA] = useState(s.taste || {})
-  const pick = (q, v) => { const n = { ...a, [q]: v }; setA(n); set({ taste: n }) }
-  return (
-    <div className="page"><Back title="Gu thẩm mỹ" />
-      {QUIZ.map(([q, opts]) => <Card key={q} title={q}><div className="chips">{opts.map((o) => <button key={o} aria-pressed={a[q] === o} className={'chip2' + (a[q] === o ? ' on' : '')} onClick={() => pick(q, o)}>{o}</button>)}</div></Card>)}
-      {Object.keys(a).length === QUIZ.length && <Card title="Gu của hai bạn"><p>{Object.values(a).join(' · ')}</p><Link to="/explore" className="btn sm">Xem gợi ý phù hợp</Link></Card>}
-    </div>
-  )
-}
-
-/* Wedding invitations */
 const THEMES = [['Hồng pastel', '#fde7ea', '#d6243f'], ['Xanh sage', '#e4efe4', '#3f6b4a'], ['Vàng kem', '#fdf3dc', '#a16207'], ['Xanh navy', '#e0e7f5', '#1e3a8a']]
 export function Invitations() {
   const { s, set } = useStore(); const nav = useNavigate()
@@ -376,33 +264,4 @@ export function Rsvp() {
 }
 
 /* Landing / SEO pages */
-export const LANDINGS = {
-  'chi-phi-chuan-bi-cuoi': ['Chi phí chuẩn bị cưới', 'Nhà hàng chiếm khoảng 50% tổng ngân sách. Phần còn lại chia cho chụp ảnh, váy cưới, trang sức, lễ dạm ngõ, hoa và MC.', ['Đặt ngân sách tổng trước khi chọn nhà cung cấp', 'Dự phòng 5–10% cho phát sinh', 'Theo dõi chi tiêu từng hạng mục'], '/budget', 'Mở công cụ ngân sách'],
-  'thu-tu-chuan-bi-dam-cuoi': ['Thứ tự chuẩn bị đám cưới', 'Chuẩn bị theo 5 giai đoạn từ 12 tháng đến ngày cưới.', ['12–6 tháng: ngân sách, ngày cưới, nhà hàng', '6–4 tháng: chụp ảnh, váy, trang điểm', '4–2 tháng: nhẫn, trang sức, lễ vật', '2 tháng–1 tháng: thiệp, tuần trăng mật', '1 tháng cuối: kiểm tra lần cuối'], '/prep', 'Xem checklist'],
-  'luu-y-hop-dong-nha-hang-tiec-cuoi': ['Lưu ý hợp đồng nhà hàng tiệc cưới', 'Đọc kỹ các điều khoản trước khi đặt cọc.', ['Số bàn tối thiểu và chính sách giảm bàn', 'Phí phát sinh: rượu, trang trí, âm thanh', 'Điều kiện hoàn cọc khi đổi ngày', 'Thời gian sử dụng sảnh'], '/explore', 'Xem nhà hàng'],
-  'chuan-bi-cuoi-khong-can-wedding-planner': ['Chuẩn bị cưới không cần wedding planner', 'Với checklist và công cụ phù hợp, cặp đôi có thể tự lo.', ['Dùng checklist theo giai đoạn', 'Chia việc cho hai bên gia đình', 'Dùng tài liệu soạn sẵn cho ngày cưới'], '/documents', 'Xem tài liệu'],
-  'goi-y-ung-dung-cuoi': ['Gợi ý ứng dụng cưới', 'Plan Cưới gom checklist, ngân sách, khách mời và nhà cung cấp ở một nơi.', ['Checklist và lịch đếm ngược', 'Ngân sách và khách mời', 'So sánh nhà cung cấp'], '/', 'Về trang chủ'],
-  'ung-dung-ai-len-ke-hoach-cuoi': ['Ứng dụng AI lên kế hoạch cưới', 'Hỏi Hoa trả lời nhanh về chi phí, thứ tự và thủ tục.', ['Trả lời theo thông tin bạn nhập', 'Cần khoá AI của hai bạn (cài ở Cài đặt)'], '/hoa', 'Hỏi Hoa'],
-  'ung-dung-checklist-chuan-bi-cuoi': ['Ứng dụng checklist chuẩn bị cưới', 'Checklist theo giai đoạn, thêm việc riêng, xem lịch âm.', ['5 giai đoạn', 'Việc quan trọng được đánh dấu'], '/prep', 'Mở checklist'],
-  'ung-dung-chuan-bi-cuoi': ['Ứng dụng chuẩn bị cưới', 'Mọi công cụ chuẩn bị cưới trong một ứng dụng.', ['Checklist, ngân sách, khách mời', 'Khám phá nhà cung cấp'], '/', 'Bắt đầu'],
-  'ung-dung-quan-ly-ngan-sach-cuoi': ['Ứng dụng quản lý ngân sách cưới', 'Chia ngân sách theo hạng mục và theo dõi thực chi.', ['Gợi ý % cho từng hạng mục', 'Báo cáo phân tích'], '/budget', 'Mở ngân sách'],
-  'ung-dung-so-sanh-nha-hang-tiec-cuoi': ['So sánh nhà hàng tiệc cưới', 'Đặt cạnh nhau giá, khu vực, đánh giá.', ['Lưu tối đa nhà hàng yêu thích', 'Bảng so sánh'], '/compare', 'So sánh'],
-  'ung-dung-chia-se-lich-trinh-cap-doi': ['Chia sẻ lịch trình cặp đôi', 'Cùng quản lý lịch, ngân sách và nhật ký.', ['Nhật ký chung và bình chọn', 'Sao lưu rồi gộp dữ liệu giữa hai máy'], '/couple-diary', 'Mở nhật ký chung'],
-  'ung-dung-chuan-bi-chup-anh-vay-trang-diem': ['Chuẩn bị chụp ảnh, váy, trang điểm', 'Lên lịch trình ngày chụp và thử trước bằng AI Studio.', ['Lịch trình ngày chụp', 'Thử váy và trang điểm'], '/ai-studio', 'Mở AI Studio'],
-}
-export function Landing({ k }) {
-  const [t, intro, bullets, to, cta] = LANDINGS[k]
-  return (
-    <div className="page"><Card>
-      <div className="crumb"><Link to="/">Trang chủ</Link> › {t}</div>
-      <h1 style={{ margin: '8px 0 12px' }}>{t}</h1><p>{intro}</p>
-      <ul style={{ margin: '12px 0 12px 20px' }}>{bullets.map((b) => <li key={b} style={{ margin: '4px 0' }}>{b}</li>)}</ul>
-      <Link to={to} className="btn sm">{cta}</Link>
-    </Card></div>
-  )
-}
 
-export function TagSearch() {
-  const tag = decodeURIComponent(location.pathname.split('/').pop())
-  return <div className="page"><Back title={'#' + tag} /><Empty title={'Chưa có nội dung cho #' + tag} text="Thử tìm trong Khám phá." /></div>
-}

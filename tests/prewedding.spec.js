@@ -60,12 +60,13 @@ test('Board tracks every pre-wedding studio; status persists and filters', async
   await expect(page).toHaveURL(/\/so-sanh-studio$/)
 })
 
-test('reference vendor shows a stock photo labelled as illustration with credit', async ({ page }) => {
-  await page.goto('/vendor/1')
-  const fig = page.getByTestId('vendor-stock')
-  await expect(fig).toContainText('Ảnh minh họa')
-  await expect(fig.getByRole('link', { name: 'Unsplash' })).toBeVisible()
-  await expect.poll(() => fig.locator('img').evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0)
+test('researched vendor shows at least 5 real photos credited to its official source', async ({ page }) => {
+  await page.goto('/vendor/201')
+  const fig = page.getByTestId('vendor-photos')
+  expect(await fig.locator('img').count()).toBeGreaterThanOrEqual(5)
+  await expect(fig.locator('figcaption a')).toHaveAttribute('href', /whitepalace\.com\.vn/)
+  await expect.poll(() => fig.locator('img').first().evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0)
+  await expect(page.getByTestId('vendor-contact')).toBeVisible()
 })
 
 test('clicking a studio in Explore opens its detail: concepts in a lightbox, price sheets, similar studios', async ({ page }) => {
@@ -93,8 +94,8 @@ test('clicking a studio in Explore opens its detail: concepts in a lightbox, pri
   await expect(page.getByRole('heading', { level: 1 })).not.toHaveText(v.name)
 })
 
-test('every Explore card name links to its detail page', async ({ page }) => {
-  await page.goto('/explore')
+test('every group card name links to its detail page', async ({ page }) => {
+  await page.goto('/tiec-cuoi')
   await page.getByRole('link', { name: 'Riverside Palace', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Riverside Palace' })).toBeVisible()
 })
@@ -109,17 +110,10 @@ test('detail shows strengths, things to ask, price range and concept, with sourc
   await expect(box.getByRole('link', { name: /Cẩm nang/ }).first()).toHaveAttribute('href', /canva\.com/)
   await box.page().getByRole('button', { name: 'So sánh', exact: true }).click()
 
-  await page.goto('/vendor/2')
-  await expect(page.getByTestId('insight-pros')).toBeVisible()
-  await expect(page.getByTestId('insight-cons')).toBeVisible()
-  await expect(page.getByTestId('vendor-insight')).toContainText('mỗi bàn')
-  await expect(page.getByTestId('vendor-insight').getByRole('link', { name: /Foody/ })).toHaveAttribute('href', /foody\.vn/)
-  await expect(page.getByTestId('insight-ask')).toBeVisible()
+  await page.goto('/vendor/201')
+  await expect(page.getByTestId('vendor-facts')).toBeVisible()
+  await expect(page.getByTestId('vendor-insight')).toBeVisible()
   await page.getByRole('button', { name: 'So sánh', exact: true }).click()
-
-  await page.goto('/vendor/7')
-  await expect(page.getByTestId('insight-missing')).toContainText('Chưa tìm được nguồn đáng tin')
-  await expect(page.getByTestId('insight-pros')).toHaveCount(0)
 
   await page.goto('/compare')
   const table = page.locator('table')

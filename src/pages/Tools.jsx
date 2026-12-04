@@ -134,7 +134,7 @@ export function Compare() {
     <div className="page">
       <h1 className="ptitle">So sánh nhà cung cấp</h1>
       <div className="card">
-        {list.length < 2 ? <p>Chọn ít nhất 2 nhà cung cấp ở mục Khám phá bằng nút "So sánh".</p> : (
+        {list.length < 2 ? <p>Chọn ít nhất 2 nhà cung cấp ở mục Nhà cung cấp bằng nút "So sánh".</p> : (
           <table className="tbl">
             <thead><tr><th></th>{list.map((v) => <th key={v.id}>{v.name}</th>)}</tr></thead>
             <tbody>

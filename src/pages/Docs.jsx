@@ -1,10 +1,13 @@
 import { useState } from 'react'
+import { groupOf } from '../groups.js'
+import { FavBadge } from './Group.jsx'
 import { Link, useNavigate } from 'react-router-dom'
 import { Printer, Copy, BarChart3, Camera, Gem, Users, Flower2, HandCoins, Mic, HeartHandshake, MessageSquareText, Send } from 'lucide-react'
 import { useUi } from '../ui.jsx'
 import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 import { displayName } from '../couple.js'
+import ContentDetail from './ContentDetail.jsx'
 import StudioDetail from './StudioDetail.jsx'
 import VendorInsight from './VendorInsight.jsx'
 
@@ -98,21 +101,19 @@ export function VendorDetail() {
   const nav = useNavigate()
   const id = +location.pathname.split('/').pop()
   const v = VENDORS.find((x) => x.id === id)
-  if (!v) return <div className="page"><div className="card"><h3>Không tìm thấy nhà cung cấp</h3><Link to="/explore" className="btn sm">Về Khám phá</Link></div></div>
+  if (!v) return <div className="page"><div className="card"><h3>Không tìm thấy nhà cung cấp</h3><Link to="/explore" className="btn sm">Về Nhà cung cấp</Link></div></div>
   const fav = s.favs.includes(v.id)
   const sent = (s.quotes || []).some((q) => q.id === v.id)
   const toggle = (k) => set({ [k]: s[k].includes(v.id) ? s[k].filter((x) => x !== v.id) : [...s[k], v.id] })
   return (
     <div className="page">
       <div className="card">
-        <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Khám phá</Link></div>
+        <div className="crumb"><Link to="/">Trang chủ</Link> › <Link to="/explore">Nhà cung cấp</Link>{groupOf(v.type) && <> › <Link to={groupOf(v.type).path}>{groupOf(v.type).label}</Link></>}</div>
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
+        <FavBadge v={v} />
         <p>{v.area}</p>
-        {v.stock && <figure style={{ margin: '8px 0' }} data-testid="vendor-stock">
-          <img src={v.stock.src} alt="Ảnh minh họa, không phải ảnh của nhà cung cấp" style={{ width: '100%', maxHeight: 320, objectFit: 'cover', borderRadius: 8, display: 'block' }} />
-          <figcaption className="muted" style={{ fontSize: 13, marginTop: 4 }}>Ảnh minh họa, không phải ảnh của {v.name}. Ảnh: <a className="link" href={v.stock.profile + '?utm_source=plan_cuoi&utm_medium=referral'} target="_blank" rel="noopener noreferrer">{v.stock.user}</a> trên <a className="link" href="https://unsplash.com/?utm_source=plan_cuoi&utm_medium=referral" target="_blank" rel="noopener noreferrer">Unsplash</a>.</figcaption>
-        </figure>}
-        {v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
+        {v.source === 'content' && <ContentDetail v={v} />}
+        {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
         <VendorInsight v={v} />
         {v.source === 'prewedding' && <StudioDetail v={v} />}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>

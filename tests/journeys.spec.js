@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => { await page.addInitScript(() => sessionStor
 test('app loads and sidebar navigation works', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('main')).toBeVisible()
-  for (const [name, url] of [['Chuẩn bị', /\/prep/], ['Khám phá', /\/explore/], ['Hỏi Hoa', /\/hoa/], ['Của tôi', /\/me/], ['Trang chủ', /\/$/]]) {
+  for (const [name, url] of [['Chuẩn bị', /\/prep/], ['Nhà cung cấp', /\/explore/], ['Tiệc cưới', /\/tiec-cuoi/], ['Chụp ảnh', /\/chup-anh/], ['Trang phục & làm đẹp', /\/trang-phuc/], ['Nhẫn & trang sức', /\/nhan-trang-suc/], ['Hoa & tráp', /\/hoa/], ['Wedding planner', /\/wedding-planner/], ['Của tôi', /\/me/], ['Trang chủ', /\/$/]]) {
     await page.locator('aside').getByRole('link', { name, exact: true }).click()
     await expect(page).toHaveURL(url)
     await expect(page.locator('main h1')).toHaveCount(1)
@@ -19,12 +19,6 @@ test('app loads and sidebar navigation works', async ({ page }) => {
 test('unknown route shows a page, not a blank screen', async ({ page }) => {
   await page.goto('/khong-ton-tai-123')
   await expect(page.locator('main')).not.toBeEmpty()
-})
-
-test('landing page renders content and CTA', async ({ page }) => {
-  await page.goto('/chi-phi-chuan-bi-cuoi')
-  await expect(page.locator('main h1')).toContainText('Chi phí chuẩn bị cưới')
-  await expect(page.locator('main a.btn, main .btn').first()).toBeVisible()
 })
 
 test('wedding info persists after reload', async ({ page }) => {
@@ -96,7 +90,7 @@ test('prep: add custom task, tick it, persists', async ({ page }) => {
 })
 
 test('favorites: heart a vendor, appears in favorites, survives reload', async ({ page }) => {
-  await page.goto('/explore')
+  await page.goto('/explore?q=a')
   await page.getByRole('button', { name: 'Yêu thích' }).first().click()
   await expect.poll(async () => ((await state(page)).favs || []).length).toBe(1)
   await page.getByRole('link', { name: 'Yêu thích' }).first().click().catch(() => {})
@@ -107,20 +101,10 @@ test('favorites: heart a vendor, appears in favorites, survives reload', async (
 })
 
 test('favorites are not capped (regression: only last 3 were kept)', async ({ page }) => {
-  await page.goto('/explore')
+  await page.goto('/explore?q=a')
   const hearts = page.getByRole('button', { name: 'Yêu thích' })
   for (let i = 0; i < 5; i++) await hearts.nth(i).click()
   await expect.poll(async () => ((await state(page)).favs || []).length).toBe(5)
-})
-
-test('category pages give structured guidance without fabricated vendors', async ({ page }) => {
-  for (const slug of ['hanbok', 'suit', 'jewelry', 'honeymoon', 'appliances', 'honeymoon-gifts', 'invitation-venues', 'influencers']) {
-    await page.goto('/' + slug)
-    await expect(page.locator('main h1')).toHaveCount(1)
-    await expect(page.getByRole('heading', { name: 'Cần cân nhắc' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Nên hỏi nhà cung cấp' })).toBeVisible()
-    await expect(page.locator('main')).not.toContainText('đang được cập nhật')
-  }
 })
 
 test('favorites empty state offers a way forward', async ({ page }) => {
@@ -177,25 +161,6 @@ test('schedule delete is labelled and can be undone', async ({ page }) => {
   await expect.poll(async () => ((await state(page)).schedule || []).map((x) => x.t)).toEqual(['Thử váy'])
 })
 
-// Defect 7.4: diary delete now follows the app's undo pattern (Lịch hẹn, Khách mời) instead of a confirm dialog.
-test('diary entry can be deleted, restored with Hoàn tác, and deleted for good', async ({ page }) => {
-  await page.goto('/couple-diary')
-  await page.getByRole('textbox').first().fill('Đi xem nhà hàng')
-  await page.locator('main form').first().getByRole('button').first().click()
-  await expect.poll(async () => ((await state(page)).diary || []).length).toBe(1)
-  await page.getByRole('button', { name: /^Xoá/ }).first().click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect.poll(async () => ((await state(page)).diary || []).length).toBe(0)
-  await page.getByRole('button', { name: 'Hoàn tác' }).click()
-  await expect.poll(async () => ((await state(page)).diary || []).map((x) => x.txt)).toEqual(['Đi xem nhà hàng'])
-  await expect(page.locator('main')).toContainText('Đi xem nhà hàng')
-  await page.getByRole('button', { name: /^Xoá/ }).first().click()
-  await expect.poll(async () => ((await state(page)).diary || []).length).toBe(0)
-  await page.reload()
-  await expect(page.locator('main')).not.toContainText('Đi xem nhà hàng')
-  await expect(page.getByRole('button', { name: 'Hoàn tác' })).toHaveCount(0)
-})
-
 test('seating shows guest names (regression: g.name was undefined)', async ({ page }) => {
   await page.goto('/')
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ schemaVersion: 2, guests: [{ n: 'Lan', side: 'Nhà gái', ok: false }] })), KEY)
@@ -213,7 +178,7 @@ test('fake online-service screens redirect home and keep the data they stored', 
     await expect(page.getByTestId('page-error')).toHaveCount(0)
   }
   await page.goto('/couple-diary/write')
-  await expect(page).toHaveURL(/\/couple-diary$/)
+  await expect(page).toHaveURL(/\/$/)
   expect(await page.evaluate((ks) => Object.fromEntries(ks.map((k) => [k, localStorage.getItem(k)])), Object.keys(legacy))).toEqual(legacy)
   // Bản sao lưu vẫn mang theo các khoá cũ (không mất dữ liệu người dùng).
   await page.goto('/me')
@@ -239,60 +204,6 @@ test('invitation not-found state is graceful', async ({ page }) => {
 test('invitation templates page opens', async ({ page }) => {
   await page.goto('/thiep-cuoi')
   await expect(page.locator('main h1')).toHaveCount(1)
-})
-
-test.describe('AI connection (mocked provider, no real key)', () => {
-  test('test connection without key reports missing key', async ({ page }) => {
-    await page.goto('/settings')
-    await page.getByRole('button', { name: 'Kiểm tra kết nối' }).click()
-    await expect(page.getByTestId('ai-test-result')).toContainText('Chưa nhập khoá API')
-  })
-
-  test('test connection success (mock) shows masked key only', async ({ page }) => {
-    await page.route('**/generativelanguage.googleapis.com/**', (r) => r.fulfill({ json: { candidates: [{ content: { parts: [{ text: 'OK' }] } }] } }))
-    await page.goto('/settings')
-    await page.getByLabel(/Khoá API/).fill('AIzaFAKE-KEY-1234567890')
-    await page.getByRole('button', { name: 'Kiểm tra kết nối' }).click()
-    const res = page.getByTestId('ai-test-result')
-    await expect(res).toContainText('Kết nối thành công')
-    await expect(res).toContainText('AIz…7890')
-    await expect(res).not.toContainText('AIzaFAKE-KEY-1234567890')
-  })
-
-  test('test connection API error (mock 400) shows failure', async ({ page }) => {
-    await page.route('**/generativelanguage.googleapis.com/**', (r) => r.fulfill({ status: 400, json: { error: { message: 'API key not valid' } } }))
-    await page.goto('/settings')
-    await page.getByLabel(/Khoá API/).fill('AIzaFAKE-KEY-1234567890')
-    await page.getByRole('button', { name: 'Kiểm tra kết nối' }).click()
-    await expect(page.getByTestId('ai-test-result')).toContainText('API key not valid')
-  })
-
-  test('test connection network failure shows friendly error', async ({ page }) => {
-    await page.route('**/generativelanguage.googleapis.com/**', (r) => r.abort('failed'))
-    await page.goto('/settings')
-    await page.getByLabel(/Khoá API/).fill('AIzaFAKE-KEY-1234567890')
-    await page.getByRole('button', { name: 'Kiểm tra kết nối' }).click()
-    await expect(page.getByTestId('ai-test-result')).toContainText('Không kết nối được')
-  })
-
-  test('Hỏi Hoa uses the configured provider (mock) and persists key across reload', async ({ page }) => {
-    await page.route('**/generativelanguage.googleapis.com/**', (r) => r.fulfill({ json: { candidates: [{ content: { parts: [{ text: 'Trả lời giả lập' }] } }] } }))
-    await page.goto('/settings')
-    await page.getByLabel(/Khoá API/).fill('AIzaFAKE-KEY-1234567890')
-    await page.reload()
-    await expect(page.getByText('Đã kết nối')).toBeVisible()
-    await page.goto('/hoa')
-    await page.getByLabel(/Hỏi Hoa, ví dụ/).fill('Chi phí cưới bao nhiêu?')
-    await page.getByRole('button', { name: 'Gửi' }).click()
-    await expect(page.getByText('Trả lời giả lập')).toBeVisible()
-  })
-
-  test('disconnect clears key', async ({ page }) => {
-    await page.goto('/settings')
-    await page.getByLabel(/Khoá API/).fill('AIzaFAKE-KEY-1234567890')
-    await page.getByRole('button', { name: 'Ngắt kết nối' }).click()
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pc-ai')).keys.gemini)).toBe('')
-  })
 })
 
 test('corrupted localStorage does not crash the app', async ({ page }) => {

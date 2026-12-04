@@ -54,11 +54,11 @@ test('end-to-end user flow (web)', async ({ context }) => {
   ])
 
   // 7. Tạo mục hỏi giá từ trang nhà cung cấp.
-  await page.goto('/vendor/1')
+  await page.goto('/vendor/201')
   await page.getByRole('button', { name: 'Thêm vào danh sách hỏi giá' }).click()
   await page.waitForURL(/\/quote$/)
-  await expect(page.getByRole('link', { name: /White Palace Phạm Văn Đồng/ })).toBeVisible()
-  expect((await state(page)).quotes).toEqual([expect.objectContaining({ id: 1, name: 'White Palace Phạm Văn Đồng' })])
+  await expect(page.getByRole('link', { name: /White Palace Hoàng Văn Thụ/ })).toBeVisible()
+  expect((await state(page)).quotes).toEqual([expect.objectContaining({ id: 201, name: 'White Palace Hoàng Văn Thụ' })])
 
   // 8. Cập nhật ngân sách và khoản đã chi.
   await page.goto('/budget')

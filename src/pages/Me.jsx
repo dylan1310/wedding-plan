@@ -18,15 +18,10 @@ const SECTIONS = [
     ['Lịch hẹn', 'Xem váy, thử món, chụp ảnh…', '/schedule'],
     ['Tài liệu chuẩn bị cưới', 'Báo cáo ngân sách, lịch trình, kịch bản MC, mẫu tin nhắn', '/documents'],
     ['Thiệp cưới', 'Làm thiệp xem trên máy, ghi khách xác nhận', '/thiep-cuoi'],
-    ['Nhật ký chung', 'Điều hai bạn muốn nhớ', '/couple-diary'],
-    ['Bình chọn', 'Cùng chọn khi còn phân vân', '/couple-vote'],
   ]],
   ['Ứng dụng', [
     ['Thông tin cá nhân', 'Quản lý hồ sơ trên thiết bị, xoá toàn bộ dữ liệu', '/profile'],
-    ['Cài đặt', 'Kết nối AI và dữ liệu', '/settings'],
-    ['Dữ liệu nằm ở đâu', 'Ai thấy được và cách xoá', '/privacy'],
-    ['Hướng dẫn sử dụng', 'Các tính năng chính', '/help'],
-    ['Câu hỏi thường gặp', 'Các thắc mắc phổ biến', '/faq'],
+    ['Cài đặt', 'Sao lưu và xoá dữ liệu', '/settings'],
   ]],
 ]
 const REGIONS = ['TP.HCM', 'Hà Nội', 'Đà Nẵng', 'Cần Thơ', 'Hải Phòng', 'Tỉnh khác']

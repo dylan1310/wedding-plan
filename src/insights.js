@@ -66,25 +66,6 @@ export function studioInsight(v) {
 
 const toplist = (slug, label) => ({ label: 'Toplist: ' + label, url: 'https://toplist.vn/top-list/' + slug + '.htm' })
 
-// Nhà cung cấp tham khảo (id 1–18): chỉ điều có nguồn. found = false nghĩa là chưa tìm được nguồn đáng tin.
-export const REF_INSIGHT = {
-  1: { found: true, about: 'Chi nhánh của White Palace, chuỗi trung tâm tiệc cưới do PQC Hospitality phát triển từ năm 2007. Chưa tìm được giá và nhận xét riêng của chi nhánh Phạm Văn Đồng; các bài tìm được nói về chi nhánh Hoàng Văn Thụ.',
-    src: [toplist('trung-tam-tiec-cuoi-dang-lua-chon-nhat-cho-mua-cuoi-2017-o-tp-hcm-11813', 'Trung tâm tiệc cưới TP.HCM')] },
-  2: { found: true, price: 'Khoảng 4.950.000đ đến 5.850.000đ mỗi bàn tùy thực đơn (một trang hỏi đáp tổng hợp, chưa rõ năm). Bình luận trên Foody nhận xét giá tầm trung, không rẻ.',
-    pros: ['Không gian rộng, sang, sạch; âm thanh ánh sáng được khen', 'Sức chứa lớn, tới khoảng 2.500 khách', 'Gần cầu Nguyễn Văn Cừ, dễ đi từ trung tâm'],
-    cons: ['Bãi giữ xe máy xa, lộn xộn khi trời mưa'],
-    src: [{ label: 'Foody: Riverside Palace (bình luận của khách)', url: 'https://www.foody.vn/ho-chi-minh/riverside-palace' }, { label: 'Trang hỏi đáp về giá bàn tiệc', url: 'https://ai-hay.vn/gia-ban-tiec-cuoi-tai-riverside-palace-360d-ben-van-don-q-4-la-bao-nhieu-pN1UmHVnXrS' }] },
-  3: { found: false, about: 'Chưa tìm thấy Trống Đồng Palace ở Bình Thạnh. Theo Znews, chuỗi Trống Đồng Palace có cơ sở ở Hà Nội, Thái Nguyên, Hải Dương: hai bạn kiểm tra lại tên và địa chỉ.',
-    src: [{ label: 'Znews: Trống Đồng Palace', url: 'https://znews.vn/trai-tim-yeu-thuong-la-khoi-nguon-cua-hanh-phuc-post1136186.html' }] },
-  4: { found: true, price: 'Foody ghi khoảng 5.000.000đ đến 20.000.000đ, không nói rõ tính theo bàn hay theo gói. Nhiều bình luận cho là giá không rẻ.',
-    pros: ['Sảnh cao, trang trí sang', 'Nhiều bình luận khen đồ ăn ngon'],
-    cons: ['Có bình luận phàn nàn vài món bị nguội', 'Đường dốc vào bãi xe khó đi, có thu phí giữ xe'],
-    src: [{ label: 'Foody: GEM Center (bình luận của khách)', url: 'https://www.foody.vn/ho-chi-minh/gem-center-event-venue/binh-luan' }] },
-  6: { found: true, about: 'Khách sạn ở Tây Hồ có tên chính thức Sheraton Hanoi Hotel, có nhận tổ chức tiệc cưới. Phòng tiệc lớn nhất là Song Hong Grand Ballroom; trang Marriott ghi tiệc cưới tới khoảng 432 khách. Chưa tìm được bảng giá tiệc cưới.',
-    pros: ['Khách sạn 5 sao, sảnh tiệc lớn', 'Sức chứa tiệc cưới tới khoảng 432 khách'],
-    src: [{ label: 'Marriott: Sheraton Hanoi Hotel, sự kiện', url: 'https://www.marriott.com/vi/hotels/hanhs-sheraton-hanoi-hotel/events' }] },
-}
-
 // Mặt bằng giá và tiêu chí theo loại nhà cung cấp.
 const studioMax = Math.max(...PREWEDDING_STUDIOS.flatMap((v) => v.pkgs.map((k) => k.price)))
 const studioMin = Math.min(...PREWEDDING_STUDIOS.map((v) => v.priceFrom))
@@ -107,7 +88,7 @@ export const CATEGORY_GUIDE = {
   },
   makeup: {
     range: 'Ở Hà Nội khoảng 1.500.000đ đến 2.000.000đ khi chỉ trang điểm, khoảng 4.000.000đ khi kèm làm tóc (trang tổng hợp, chưa rõ năm).',
-    src: [toplist('tiem-trang-diem-co-dau-dep-nhat-tai-ha-noi-17988', 'Tiệm trang điểm cô dâu Hà Nội')],
+    src: [toplist('tiem-trang-diem-co-dau-dep-nhat-tai-ha-noi-17988', 'Tiệm trang điểm cô dâu Hà Nội'), toplist('tiem-trang-diem-co-dau-dep-nhat-tai-tp-ho-chi-minh-10366', 'Tiệm trang điểm cô dâu TP.HCM (thêm nhiều thợ có fanpage)'), toplist('tho-trang-diem-co-dau-dep-nhat-tphcm-64913', 'Thợ trang điểm cô dâu TP.HCM')],
     look: ['Ảnh cô dâu thật, không chỉnh nhiều', 'Lớp nền có hợp da, giữ lâu không'],
     ask: ['Có trang điểm thử trước không?', 'Có đi theo dặm lại trong ngày?', 'Phí di chuyển và phí làm sớm buổi sáng?'],
   },
@@ -120,6 +101,34 @@ export const CATEGORY_GUIDE = {
   jewelry: {
     look: ['Tuổi vàng ghi trên hóa đơn', 'Chính sách thu đổi, làm mới'],
     ask: ['Giá vàng tính theo ngày nào?', 'Tiền công bao nhiêu?', 'Có khắc tên miễn phí không?'],
+  },
+  flower: {
+    look: ['Ảnh hoa thật shop đã làm, không phải ảnh mạng', 'Hoa theo mùa: tulip, mẫu đơn nhập giá cao và dễ hết', 'Màu hoa hợp váy và concept tiệc'],
+    ask: ['Có làm hoa cài áo chú rể, hoa tay phù dâu đi kèm?', 'Giao hoa lúc mấy giờ, ở đâu, có phí ship sớm?', 'Đặt trước bao lâu, cọc bao nhiêu?', 'Hoa cầm tay có giữ được cả ngày không?'],
+  },
+  aodai: {
+    look: ['Áo may đo hay thuê sẵn', 'Màu và họa tiết hợp lễ gia tiên', 'Có áo dài đôi cho chú rể không'],
+    ask: ['May mất bao lâu, thử mấy lần?', 'Đã gồm khăn đóng/mấn chưa?', 'Thuê thì giữ áo mấy ngày, phí giặt?'],
+  },
+  tray: {
+    look: ['Số tráp (5, 7, 9, 11) theo phong tục hai họ', 'Bánh, trái cây tươi, gói đẹp', 'Có kèm đội bê tráp, trang phục không'],
+    ask: ['Giá đã gồm đội bê tráp và xe chưa?', 'Giao lúc mấy giờ, có người sắp lễ?', 'Đổi món trong tráp được không?'],
+  },
+  propose: {
+    range: 'Nhẫn kim cương nhân tạo (lab-grown) rẻ hơn nhiều so với kim cương tự nhiên cùng kích thước; một số tiệm công bố mẫu từ khoảng 3.800.000đ đến vài chục triệu đồng.',
+    src: [{ label: 'GIX Jewel: giá kim cương nhân tạo', url: 'https://gixjewel.com/blogs/tin-tuc-va-su-kien/gia-kim-cuong-nhan-tao-lab-grown-diamond' }],
+    look: ['Giấy kiểm định IGI hoặc GIA, tra số trên web phòng kiểm định', 'Lab-grown là kim cương thật (cùng cấu tạo); moissanite là đá khác', 'Giác cắt, độ trong, màu (4C)', 'Ổ nhẫn đã gồm hay tính riêng viên chủ'],
+    ask: ['Viên chủ bao nhiêu ly, kiểm định gì?', 'Chính sách thu đổi, nâng cấp viên?', 'Bảo hành làm sạch, siết ổ?', 'Đo size, sửa size miễn phí không?'],
+  },
+  ring: {
+    look: ['Tuổi vàng (10K, 14K, 18K) ghi trên hóa đơn', 'Mẫu đeo hàng ngày không vướng', 'Đôi nhẫn cùng bộ hay tách riêng'],
+    ask: ['Giá vàng tính theo ngày nào, tiền công?', 'Khắc tên miễn phí không?', 'Thu đổi, làm mới, sửa size?'],
+  },
+  planner: {
+    range: 'Bài tổng hợp còn liệt kê thêm nhiều đơn vị wedding planner ở TP.HCM chưa có ảnh trong app (xem link nguồn). Giá thường báo theo gói và quy mô tiệc, cần hỏi trực tiếp.',
+    src: [toplist('dich-vu-wedding-planner-tot-nhat-ho-chi-minh-11655', 'Dịch vụ Wedding Planner tốt nhất TP.HCM')],
+    look: ['Ảnh tiệc thật đã làm, cùng quy mô với tiệc của hai bạn', 'Planner lo trọn (lên kế hoạch, trang trí, điều phối) hay chỉ điều phối ngày cưới', 'Có làm việc được với nhà hàng hai bạn đã chọn không'],
+    ask: ['Gói đã gồm trang trí, MC, âm thanh ánh sáng chưa?', 'Bao nhiêu người điều phối trong ngày cưới?', 'Phí phát sinh khi đổi concept hoặc thêm khách?', 'Đặt cọc, hoàn cọc và lịch thanh toán?'],
   },
   honeymoon: {
     look: ['Lịch trình có thời gian nghỉ riêng', 'Khách sạn, phòng cụ thể'],
@@ -139,6 +148,6 @@ export function insightFor(v) {
     return { kind: 'studio', pros: pros.map(cap), cons: cons.map(cap), price: (Math.min(...prices) === Math.max(...prices) ? fmt(prices[0]) : `${fmt(Math.min(...prices))} đến ${fmt(Math.max(...prices))}`) + ` (${v.pkgs.length} gói)`, tags, concept: text,
       src: [{ label: 'Cẩm nang ' + PREWEDDING_GUIDE.title + ', trang ' + v.page, url: PREWEDDING_GUIDE.url }], guide: g }
   }
-  const r = REF_INSIGHT[v.id] || { found: false }
+  const r = v.source === 'content' ? v : { found: false }
   return { kind: 'ref', found: !!r.found, about: r.about, price: r.price, pros: r.pros || [], cons: r.cons || [], tags: [], src: r.src || [], guide: g }
 }
