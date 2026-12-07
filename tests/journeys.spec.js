@@ -163,6 +163,20 @@ test('schedule delete is labelled and can be undone', async ({ page }) => {
   await expect.poll(async () => ((await state(page)).schedule || []).map((x) => x.t)).toEqual(['Thử váy'])
 })
 
+test('schedule groups appointments by month in date order', async ({ page }) => {
+  await page.goto('/schedule')
+  for (const [t, d] of [['Thử món', '2030-02-14'], ['Thử váy', '2030-01-20'], ['Chụp ảnh', '2030-01-05']]) {
+    await page.getByLabel('Nội dung').fill(t)
+    await page.getByLabel('Ngày').fill(d)
+    await page.getByRole('button', { name: 'Thêm', exact: true }).click()
+  }
+  const months = page.getByTestId('schedule-month')
+  await expect(months).toHaveCount(2)
+  await expect(months.nth(0).getByRole('heading')).toHaveText('Tháng 1/2030')
+  await expect(months.nth(0).locator('.row')).toHaveText([/Chụp ảnh/, /Thử váy/])
+  await expect(months.nth(1).getByRole('heading')).toHaveText('Tháng 2/2030')
+})
+
 test('seating shows guest names (regression: g.name was undefined)', async ({ page }) => {
   await page.goto('/')
   await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ schemaVersion: 2, guests: [{ n: 'Lan', side: 'Nhà gái', ok: false }] })), KEY)

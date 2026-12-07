@@ -400,6 +400,53 @@ final class AppUITests: XCTestCase {
         XCTAssertFalse(disconnect.exists, "Khoá AI vẫn còn sau khi Xoá vĩnh viễn")
     }
 
+    // Ngân sách (review 2): ô nhập mở bàn phím số thật (inputMode="numeric") và tự chia nhóm chữ số khi gõ.
+    func testBudgetUsesNumberPadAndGroupsDigits() {
+        launchFresh()
+        openMe()
+        let setup = app.buttons["Nhập thông tin cưới"].firstMatch
+        XCTAssertTrue(setup.waitForExistence(timeout: 10)); setup.tap()
+        let field = app.textFields.matching(NSPredicate(format: "label BEGINSWITH %@", "Ngân sách dự kiến")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Thiếu ô Ngân sách dự kiến")
+        scrollTo(field); field.tap()
+        let kb = app.keyboards.firstMatch
+        XCTAssertTrue(kb.waitForExistence(timeout: 10), "Bàn phím chưa mở")
+        XCTAssertTrue(kb.keys["1"].exists, "Bàn phím không có phím số")
+        XCTAssertFalse(kb.keys["q"].exists, "Ngân sách mở bàn phím chữ, không phải bàn phím số")
+        let current = (field.value as? String) ?? ""
+        if !current.isEmpty && current != "Vd: 300.000.000" {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
+        }
+        field.typeText("180000000")
+        let grouped = NSPredicate(format: "value == %@", "180.000.000")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: grouped, object: field)], timeout: 5), .completed, "Ngân sách không tự chia nhóm: \(field.value ?? "")")
+        snap("kb-budget")
+        // Dọn: Huỷ để bỏ nháp (nút "Xong" của thanh phụ kiện bàn phím đóng bàn phím trước).
+        let done = app.toolbars.buttons.matching(NSPredicate(format: "label IN %@", ["Done", "Xong"])).firstMatch
+        if done.exists { done.tap() }
+        let cancel = app.buttons["Huỷ"].firstMatch
+        scrollTo(cancel); cancel.tap()
+    }
+
+    // Lịch hẹn (review 2): gõ nội dung khi bàn phím mở, nút Thêm và gợi ý vẫn nằm trên bàn phím.
+    func testScheduleFormAboveKeyboard() {
+        launchFresh()
+        openMe()
+        let link = app.links.containing(NSPredicate(format: "label CONTAINS %@", "Lịch hẹn")).firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 10)); scrollTo(link); link.tap()
+        let field = app.textFields["Nội dung"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Chưa vào trang Lịch hẹn")
+        field.tap(); field.typeText("Thu vay")
+        let add = app.buttons["Thêm"].firstMatch
+        XCTAssertTrue(add.exists, "Thiếu nút Thêm")
+        let top = keyboardTopY()
+        snap("kb-schedule")
+        XCTAssertLessThanOrEqual(add.frame.maxY, top + 1, "Nút Thêm bị bàn phím che (Thêm \(add.frame), mép bàn phím \(top))")
+        XCTAssertGreaterThanOrEqual(add.frame.minY, stickyHeaderMaxY() - 1, "Nút Thêm bị sticky header che")
+        XCTAssertTrue(text("Nhập nội dung và chọn ngày").exists, "Thiếu gợi ý vì sao chưa Thêm được")
+    }
+
     // Bản nháp "Thông tin cưới": rời trang rồi quay lại, form mở lại đúng nội dung chưa lưu.
     func testInfoDraftSurvivesNavigation() {
         launchFresh()

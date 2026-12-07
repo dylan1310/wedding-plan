@@ -78,6 +78,13 @@ export function Schedule() {
     set((p) => ({ schedule: [...(p.schedule || []), { id: Date.now(), t: t.trim(), d }] })); setT(''); setD(''); toast('Đã thêm lịch hẹn')
   }
   const list = [...(s.schedule || [])].sort((a, b) => a.d.localeCompare(b.d))
+  // Nhóm theo tháng (d dạng YYYY-MM-DD...), danh sách đã sắp nên các tháng liền nhau.
+  const months = list.reduce((acc, e) => {
+    const k = e.d.slice(0, 7)
+    if (acc.at(-1)?.k !== k) acc.push({ k, items: [] })
+    acc.at(-1).items.push(e)
+    return acc
+  }, [])
   const del = (e) => {
     const i = (s.schedule || []).findIndex((x) => x.id === e.id)
     if (i < 0) return
@@ -95,13 +102,16 @@ export function Schedule() {
         </form>
       </Card>
       {list.length === 0 ? <Empty title="Chưa có lịch hẹn" text="Thêm lịch để không bỏ lỡ việc quan trọng." /> :
-        <Card>{list.map((e) => editing && editing.id === e.id ? (
+        <Card>{months.map((m) => <section key={m.k} className="sched-month" aria-label={'Tháng ' + +m.k.slice(5) + '/' + m.k.slice(0, 4)} data-testid="schedule-month">
+          <h2 className="sech">Tháng {+m.k.slice(5)}/{m.k.slice(0, 4)}</h2>
+          {m.items.map((e) => editing && editing.id === e.id ? (
           <form key={e.id} onSubmit={saveEdit} aria-label={'Sửa lịch hẹn ' + e.t}>
             <label className="field">Nội dung<input value={editing.t} onChange={(ev) => setEditing({ ...editing, t: ev.target.value })} /></label>
             <label className="field">Ngày<input type="date" value={editing.d} onChange={(ev) => setEditing({ ...editing, d: ev.target.value })} /></label>
             <div className="chips"><button className="btn sm" disabled={!editing.t.trim() || !editing.d}>Lưu</button><button type="button" className="btn sm secondary" onClick={() => setEditing(null)}>Huỷ</button></div>
           </form>
-        ) : <div key={e.id} className={'row' + (daysTo(e.d) < 0 ? ' past' : '')}><span className="grow"><b>{new Date(e.d + 'T00:00').toLocaleDateString('vi-VN')}</b> · {e.t}</span><span className={'tag' + (daysTo(e.d) >= 0 && daysTo(e.d) <= 7 ? ' warn' : '')}>{daysTo(e.d) > 0 ? 'Còn ' + daysTo(e.d) + ' ngày' : daysTo(e.d) === 0 ? 'Hôm nay' : 'Đã qua'}</span><button className="iconbtn" aria-label={'Sửa lịch hẹn ' + e.t} onClick={() => setEditing({ id: e.id, t: e.t, d: e.d })}><Pencil size={18} aria-hidden="true" /></button><button className="iconbtn danger" aria-label={'Xoá lịch hẹn ' + e.t} onClick={() => del(e)}><Trash2 size={18} aria-hidden="true" /></button></div>)}</Card>}
+        ) : <div key={e.id} className={'row' + (daysTo(e.d) < 0 ? ' past' : '')}><span className="grow"><b>{new Date(e.d + 'T00:00').toLocaleDateString('vi-VN')}</b> · {e.t}</span><span className={'tag' + (daysTo(e.d) >= 0 && daysTo(e.d) <= 7 ? ' warn' : '')}>{daysTo(e.d) > 0 ? 'Còn ' + daysTo(e.d) + ' ngày' : daysTo(e.d) === 0 ? 'Hôm nay' : 'Đã qua'}</span><button className="iconbtn" aria-label={'Sửa lịch hẹn ' + e.t} onClick={() => setEditing({ id: e.id, t: e.t, d: e.d })}><Pencil size={18} aria-hidden="true" /></button><button className="iconbtn danger" aria-label={'Xoá lịch hẹn ' + e.t} onClick={() => del(e)}><Trash2 size={18} aria-hidden="true" /></button></div>)}
+        </section>)}</Card>}
     </div>
   )
 }

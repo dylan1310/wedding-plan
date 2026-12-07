@@ -107,7 +107,9 @@ test('detail shows strengths, things to ask, price range and concept, with sourc
   await page.goto('/vendor/' + studio.id)
   const box = page.getByTestId('vendor-insight')
   await expect(box.getByTestId('insight-pros')).toContainText('Điểm mạnh')
-  await expect(box).toContainText('Giá tham khảo')
+  // Giá chỉ hiện một lần (studio-facts), khối insight không lặp lại.
+  await expect(page.getByTestId('studio-facts')).toContainText(fmt(studio.priceFrom))
+  await expect(box).not.toContainText('Giá tham khảo')
   await expect(box.getByTestId('insight-concept').locator('.tag').first()).toBeVisible()
   await expect(box.getByRole('link', { name: /Cẩm nang/ }).first()).toHaveAttribute('href', /canva\.com/)
   await box.page().getByRole('button', { name: 'So sánh', exact: true }).click()
