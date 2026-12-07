@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Plus, Pencil, Trash2, Check, X } from 'lucide-react'
 import { useStore } from '../store.jsx'
@@ -16,6 +16,7 @@ export default function Prep() {
   const { s, set } = useStore()
   const { toast } = useUi()
   const [open, setOpen] = useState(1)
+  const calRef = useRef(null)
   const [text, setText] = useState('')
   const [edit, setEdit] = useState(null) // { ref, title, date, pri } — ref = chính đối tượng việc đang sửa (chỉ số có thể dời khi Hoàn tác xoá)
   const [view, setView] = useState('day') // 'day' = việc của ngày đang chọn, 'all' = tất cả việc riêng
@@ -62,8 +63,52 @@ export default function Prep() {
   return (
     <div className="page">
       <h1 className="ptitle">Chuẩn bị cưới</h1>
-      <div className="grid2">
+      <div className="grid2 tight">
         <div className="card">
+          <h3>Đến ngày cưới</h3>
+          {days === null ? (<><p style={{ fontWeight: 600 }}>Chưa chọn ngày</p><p style={{ color: 'var(--mut)', margin: '4px 0 12px' }}>Chọn ngày cưới để xếp việc theo từng giai đoạn, kèm ngày âm lịch.</p><Link to="/me#info" className="btn sm">Chọn ngày cưới</Link></>)
+            : <p className="big-num" style={{ fontSize: 28 }}>{days >= 0 ? `Còn ${days} ngày` : 'Đã qua'}</p>}
+          <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>Tiến độ chuẩn bị <span style={{ float: 'right' }}>{pct}%</span></p>
+          <div className="bar" role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${pct}% việc gợi ý đã xong`}><i style={{ width: pct + '%' }} /></div>
+        </div>
+        <Link to="/budget" className="card" style={{ display: 'block' }}>
+          <h3 style={{ marginBottom: 8 }}>Chi tiêu <ChevronRight size={16} aria-hidden="true" /></h3>
+          {s.budget ? <>
+            <div className={'bar' + (spent > s.budget ? ' over' : '')}><i style={{ width: Math.min(100, (spent / s.budget) * 100) + '%' }} /></div>
+            <p style={{ marginTop: 8, color: spent > s.budget ? 'var(--danger)' : 'var(--ink-3)', fontWeight: 600 }}>Đã chi {spent.toLocaleString('vi-VN')}đ / {s.budget.toLocaleString('vi-VN')}đ</p>
+          </> : <p className="muted">Chưa đặt ngân sách. <span className="textlink">Đặt ngân sách</span></p>}
+        </Link>
+      </div>
+
+      <div className="card">
+        <h3>Chuẩn bị theo giai đoạn</h3>
+        {STAGES.map((st) => {
+          const n = st.tasks.filter((_, i) => s.done[`${st.id}-${i}`]).length
+          return (
+            <div className="stage" key={st.id}>
+              <button type="button" className="hd" aria-expanded={open === st.id} aria-controls={'stage-' + st.id} onClick={() => setOpen(open === st.id ? 0 : st.id)}>
+                <span className={'n' + (n === st.tasks.length ? ' done' : '')} aria-hidden="true">{n === st.tasks.length ? <Check size={16} /> : st.id}</span>
+                <span className="grow">
+                  <b style={{ display: 'block' }}>{st.title}</b>
+                  <span style={{ display: 'block', color: 'var(--ink-3)', fontSize: 12, margin: '2px 0 6px' }}>{st.id === 5 ? '29 ngày cuối trước ngày cưới' : `Còn ${st.from} đến ${st.to} ngày`}</span>
+                  <span className="bar" style={{ display: 'block' }}><i style={{ width: (n / st.tasks.length) * 100 + '%' }} /></span>
+                </span>
+                <span style={{ fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>{n}/{st.tasks.length}</span>
+                {open === st.id ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+              </button>
+              <div id={'stage-' + st.id} hidden={open !== st.id}>
+              {st.tasks.map((t, i) => {
+                const k = `${st.id}-${i}`
+                return <label key={k} className={'task' + (s.done[k] ? ' d' : '')}><input type="checkbox" checked={!!s.done[k]} onChange={() => toggle(k)} /><span>{t}</span></label>
+              })}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      <div className="grid2 tight" ref={calRef} style={{ scrollMarginTop: 72 }}>
+        <div className="card" aria-label="Lịch tháng">
           <h3>
             <span>Tháng {month.getMonth() + 1}/{month.getFullYear()}</span>
             <span style={{ display: 'flex', gap: 6 }}>
@@ -124,53 +169,13 @@ export default function Prep() {
             </form>}
           </div>
         </div>
-
         <div>
-          <div className="card">
-            <h3>Đến ngày cưới</h3>
-            {days === null ? (<><p style={{ fontWeight: 600 }}>Chưa chọn ngày</p><p style={{ color: 'var(--mut)', margin: '4px 0 12px' }}>Chọn ngày cưới để xếp việc theo từng giai đoạn, kèm ngày âm lịch.</p><Link to="/me#info" className="btn sm">Chọn ngày cưới</Link></>)
-              : <p className="big-num" style={{ fontSize: 28 }}>{days >= 0 ? `Còn ${days} ngày` : 'Đã qua'}</p>}
-            <p style={{ margin: '14px 0 6px', fontWeight: 600 }}>Tiến độ chuẩn bị <span style={{ float: 'right' }}>{pct}%</span></p>
-            <div className="bar" role="progressbar" aria-label="Tiến độ chuẩn bị" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-valuetext={`${pct}% việc gợi ý đã xong`}><i style={{ width: pct + '%' }} /></div>
-          </div>
           <div className="card">
             <h3>Lịch sắp tới</h3>
             {upcoming.length === 0 ? <p className="muted">Chưa có việc nào sắp tới. Chọn một ngày trên lịch để thêm việc.</p>
-              : upcoming.map((t) => <button key={t.i} className="row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { const d = new Date(t.date + 'T00:00'); setSel(d); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)) }}><span className="grow">{t.title}</span><span className="tag">{t.date.split('-').reverse().slice(0, 2).join('/')}</span></button>)}
+              : upcoming.map((t) => <button key={t.i} className="row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { const d = new Date(t.date + 'T00:00'); setSel(d); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); calRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><span className="grow">{t.title}</span><span className="tag">{t.date.split('-').reverse().slice(0, 2).join('/')}</span></button>)}
           </div>
-          <Link to="/budget" className="card" style={{ display: 'block' }}>
-            <h3 style={{ marginBottom: 8 }}>Chi tiêu <ChevronRight size={16} aria-hidden="true" /></h3>
-            <div className={'bar' + (s.budget && spent > s.budget ? ' over' : '')}><i style={{ width: s.budget ? Math.min(100, (spent / s.budget) * 100) + '%' : 0 }} /></div>
-            <p style={{ marginTop: 8, color: s.budget && spent > s.budget ? 'var(--danger)' : 'var(--ink-3)', fontWeight: 600, textAlign: 'right' }}>{s.budget ? `Đã chi ${spent.toLocaleString('vi-VN')}đ / ${s.budget.toLocaleString('vi-VN')}đ` : 'Chưa đặt ngân sách'}</p>
-          </Link>
         </div>
-      </div>
-
-      <div className="card">
-        <h3>Chuẩn bị theo giai đoạn</h3>
-        {STAGES.map((st) => {
-          const n = st.tasks.filter((_, i) => s.done[`${st.id}-${i}`]).length
-          return (
-            <div className="stage" key={st.id}>
-              <button type="button" className="hd" aria-expanded={open === st.id} aria-controls={'stage-' + st.id} onClick={() => setOpen(open === st.id ? 0 : st.id)}>
-                <span className={'n' + (n === st.tasks.length ? ' done' : '')} aria-hidden="true">{n === st.tasks.length ? <Check size={16} /> : st.id}</span>
-                <span className="grow">
-                  <b style={{ display: 'block' }}>{st.title}</b>
-                  <span style={{ display: 'block', color: 'var(--ink-3)', fontSize: 12, margin: '2px 0 6px' }}>{st.id === 5 ? '29 ngày cuối trước ngày cưới' : `Còn ${st.from} đến ${st.to} ngày`}</span>
-                  <span className="bar" style={{ display: 'block' }}><i style={{ width: (n / st.tasks.length) * 100 + '%' }} /></span>
-                </span>
-                <span style={{ fontSize: 12, color: 'var(--ink-3)', whiteSpace: 'nowrap' }}>{n}/{st.tasks.length}</span>
-                {open === st.id ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
-              </button>
-              <div id={'stage-' + st.id} hidden={open !== st.id}>
-              {st.tasks.map((t, i) => {
-                const k = `${st.id}-${i}`
-                return <label key={k} className={'task' + (s.done[k] ? ' d' : '')}><input type="checkbox" checked={!!s.done[k]} onChange={() => toggle(k)} /><span>{t}</span></label>
-              })}
-              </div>
-            </div>
-          )
-        })}
       </div>
 
       <div className="card">
