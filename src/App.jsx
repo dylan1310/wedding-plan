@@ -131,10 +131,10 @@ export default function App() {
           <Route path="/my-schedule" element={<Schedule />} />
           <Route path="/board" element={<Board />} />
           <Route path="/so-sanh-studio" element={<Studios />} />
-          <Route path="/my-inquiries" element={<Quote />} />
-          <Route path="/quote/new" element={<Quote />} />
-          <Route path="/quote/:id" element={<Quote />} />
-          <Route path="/quote/:requestId/thread/:placeId" element={<Quote />} />
+          <Route path="/my-inquiries" element={<Navigate to="/quote" replace />} />
+          <Route path="/quote/new" element={<Navigate to="/quote" replace />} />
+          <Route path="/quote/:id" element={<Navigate to="/quote" replace />} />
+          <Route path="/quote/:requestId/thread/:placeId" element={<Navigate to="/quote" replace />} />
           <Route path="/budget/*" element={<Budget />} />
           {[...RETIRED_ROUTES, ...FAKE_ROUTES, ...REMOVED_ROUTES].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}
           <Route path="*" element={<NotFound />} />

@@ -5,6 +5,7 @@ import { useStore } from '../store.jsx'
 import { daysTo } from '../data.js'
 import { useUi } from '../ui.jsx'
 import { COUPLE } from '../couple.js'
+import { digitsOf, groupDigits } from '../money.js'
 import BackupCard from './Backup.jsx'
 import { flushStorage } from '../storage.js'
 import { NAME_MAX, clearInfoDraft, infoFromState, infoPatch, readInfoDraft, sameInfo, validateInfo, writeInfoDraft } from '../draft.js'
@@ -113,7 +114,7 @@ export default function Me() {
               {(draft.region && !REGIONS.includes(draft.region) ? [...REGIONS, draft.region] : REGIONS).map((r) => <option key={r}>{r}</option>)}
             </select>
           </label>
-          <label className="field">Ngân sách dự kiến (đồng)<input type="number" inputMode="numeric" min="0" value={draft.budget} onChange={(e) => edit('budget', e.target.value)} aria-invalid={!!errs.budget} aria-describedby={errs.budget ? 'err-budget' : undefined} /></label>
+          <label className="field">Ngân sách dự kiến (đồng)<input type="text" inputMode="numeric" autoComplete="off" placeholder="Vd: 300.000.000" value={groupDigits(draft.budget)} onChange={(e) => edit('budget', digitsOf(e.target.value))} aria-invalid={!!errs.budget} aria-describedby={errs.budget ? 'err-budget' : undefined} /></label>
           {errs.budget && <p id="err-budget" className="form-err">{errs.budget}</p>}
           {draftWarn && <p className="form-err">Chưa ghi được bản nháp vào bộ nhớ thiết bị. Nội dung vẫn còn trên màn hình.</p>}
           {saveErr && <p role="alert" className="form-err" data-testid="info-save-error">{saveErr}</p>}

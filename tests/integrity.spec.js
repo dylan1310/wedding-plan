@@ -49,7 +49,9 @@ test.describe('reference vendors are not presented as verified facts', () => {
     await page.goto('/compare')
     const table = page.locator('table')
     // Old Compare labelled every non-venue as "Studio" and vice versa; the "Loại" row must use the real category.
-    await expect(table.getByRole('row').filter({ hasText: 'Loại' }).getByRole('cell')).toHaveText(['Loại', 'Nhà hàng tiệc cưới', 'Studio pre-wedding'])
+    const row = table.getByRole('row').filter({ hasText: 'Loại' })
+    await expect(row.getByRole('rowheader')).toHaveText('Loại')
+    await expect(row.getByRole('cell')).toHaveText(['Nhà hàng tiệc cưới', 'Studio pre-wedding'])
     await expectNoFabricated(page)
   })
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { groupOf } from '../groups.js'
 import { FavBadge } from './Group.jsx'
 import { Link, useNavigate } from 'react-router-dom'
@@ -60,8 +60,15 @@ function Block({ b }) {
 export function Documents() {
   const { s } = useStore()
   const { toast } = useUi()
-  const [id, setId] = useState('')
+  const [id, setId] = useState(() => new URLSearchParams(location.search).get('doc') || '')
   const doc = DOCS.find((d) => d[0] === id)
+  const paperRef = useRef(null)
+  // Tài liệu hiện dưới lưới thẻ: cuộn tới nó khi chọn (hoặc khi mở bằng ?doc=), nếu không trên điện thoại bấm xong không thấy gì.
+  useEffect(() => {
+    if (!id || !paperRef.current) return
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    paperRef.current.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }, [id])
   const blocks = doc ? doc[3](s) : []
   const copy = () => {
     const txt = blocks.map((b) => (b.type === 'p' ? b.text : b.type === 'list' ? b.items.map((i) => '- ' + i).join('\n') : (b.rows || []).map((r) => r.join(' | ')).join('\n'))).join('\n\n')
@@ -82,7 +89,7 @@ export function Documents() {
         </div>
       </div>
       {doc && (
-        <div className="card docpaper">
+        <div className="card docpaper" ref={paperRef} style={{ scrollMarginTop: 72 }}>
           <div className="noprint" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button className="btn sm secondary" onClick={copy}><Copy size={16} aria-hidden="true" /> Sao chép</button>
             <button className="btn sm" onClick={() => window.print()}><Printer size={16} aria-hidden="true" /> In / Lưu PDF</button>
@@ -112,18 +119,17 @@ export function VendorDetail() {
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
         <FavBadge v={v} />
         <p>{v.area}</p>
-        {v.source === 'content' && <ContentDetail v={v} />}
-        {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
-        <VendorInsight v={v} />
-        {v.source === 'prewedding' && <StudioDetail v={v} />}
-        <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
-        <div className="chips">
+        <div className="chips vd-actions" data-testid="vendor-actions">
           <button className="btn sm secondary" aria-pressed={fav} onClick={() => toggle('favs')}>{fav ? 'Đã yêu thích' : 'Yêu thích'}</button>
           <button className="btn sm secondary" aria-pressed={s.compare.includes(v.id)} onClick={() => toggle('compare')}>{s.compare.includes(v.id) ? 'Bỏ so sánh' : 'So sánh'}</button>
           <button className="btn sm secondary" aria-pressed={s.picks[v.type] === v.id} onClick={() => set({ picks: { ...s.picks, [v.type]: v.id } })}>{s.picks[v.type] === v.id ? 'Đã chọn' : 'Chọn'}</button>
           <button className="btn sm" disabled={sent} onClick={() => { set((p) => ({ quotes: [...(p.quotes || []), { id: v.id, name: v.name, date: new Date().toLocaleDateString('vi-VN'), status: 'Đang báo giá' }] })); nav('/quote') }}>{sent ? 'Đã có trong danh sách hỏi giá' : 'Thêm vào danh sách hỏi giá'}</button>
         </div>
-        <p className="muted" style={{ fontSize: 14, marginTop: 8 }}>Plan Cưới không liên hệ nhà cung cấp thay hai bạn. Danh sách hỏi giá giúp hai bạn tự theo dõi.</p>
+        {v.source === 'content' && <ContentDetail v={v} />}
+        {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
+        <VendorInsight v={v} />
+        {v.source === 'prewedding' && <StudioDetail v={v} />}
+        <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE} Plan Cưới không liên hệ nhà cung cấp thay hai bạn.</p>
       </div>
     </div>
   )

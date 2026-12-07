@@ -37,7 +37,7 @@ async function expectFormHasDraft(page) {
   await expect(page.getByLabel('Tên')).toHaveValue(EXPECT_DRAFT.name)
   await expect(page.getByLabel('Ngày cưới dự kiến')).toHaveValue(EXPECT_DRAFT.weddingDate)
   await expect(page.getByLabel('Khu vực')).toHaveValue(EXPECT_DRAFT.region)
-  await expect(page.getByLabel('Ngân sách dự kiến (đồng)')).toHaveValue(EXPECT_DRAFT.budget)
+  await expect(page.getByLabel('Ngân sách dự kiến (đồng)')).toHaveValue('180.000.000')
 }
 
 test('draft is stored separately and never changes committed data before Lưu', async ({ page }) => {
@@ -102,13 +102,13 @@ test('persist failure keeps the draft, shows no success, and retry works', async
 test('validation blocks Lưu without touching committed data or the draft', async ({ page }) => {
   await openMe(page)
   await typeDraft(page)
-  await page.getByLabel('Ngân sách dự kiến (đồng)').fill('-5')
+  await page.getByLabel('Ngân sách dự kiến (đồng)').fill('99999999999999')
   await page.getByRole('button', { name: 'Lưu', exact: true }).click()
-  await expect(page.getByText('Ngân sách phải là số không âm.')).toBeVisible()
+  await expect(page.getByText('Ngân sách quá lớn.')).toBeVisible()
   await expect(page.getByLabel('Ngân sách dự kiến (đồng)')).toHaveAttribute('aria-invalid', 'true')
   await expect(page.getByText(SAVED)).toHaveCount(0)
   expect((await state(page)).name || '').toBe('')
-  expect((await draft(page)).data.budget).toBe('-5')
+  expect((await draft(page)).data.budget).toBe('99999999999999')
 })
 
 test('Huỷ discards the draft; committed data stays', async ({ page }) => {

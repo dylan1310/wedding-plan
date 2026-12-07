@@ -5,7 +5,7 @@ import { useStore } from '../store.jsx'
 import { readRaw, writeRaw, flushStorage } from '../storage.js'
 import { wipeAllData } from '../backup.js'
 import { clearAi } from '../ai.js'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { VENDORS, EXPLORE_CATS, daysTo, fmt } from '../data.js'
 import { PREWEDDING_STUDIOS, PREWEDDING_GUIDE } from '../studios.js'
 import { useUi } from '../ui.jsx'
@@ -72,6 +72,11 @@ export function Schedule() {
     set((p) => ({ schedule: (p.schedule || []).map((x) => (x.id === editing.id ? { ...x, t: editing.t.trim(), d: editing.d } : x)) }))
     setEditing(null); toast('Đã cập nhật lịch hẹn')
   }
+  const add = (ev) => {
+    ev.preventDefault()
+    if (!t.trim() || !d) return
+    set((p) => ({ schedule: [...(p.schedule || []), { id: Date.now(), t: t.trim(), d }] })); setT(''); setD(''); toast('Đã thêm lịch hẹn')
+  }
   const list = [...(s.schedule || [])].sort((a, b) => a.d.localeCompare(b.d))
   const del = (e) => {
     const i = (s.schedule || []).findIndex((x) => x.id === e.id)
@@ -82,9 +87,12 @@ export function Schedule() {
   return (
     <div className="page"><Back title="Lịch hẹn" />
       <Card title="Thêm lịch hẹn (xem váy, thử món, chụp ảnh...)">
-        <label className="field">Nội dung<input value={t} onChange={(e) => setT(e.target.value)} /></label>
-        <label className="field">Ngày<input type="date" value={d} onChange={(e) => setD(e.target.value)} /></label>
-        <button className="btn sm" onClick={() => { if (t.trim() && d) { set((p) => ({ schedule: [...(p.schedule || []), { id: Date.now(), t: t.trim(), d }] })); setT(''); setD(''); toast('Đã thêm lịch hẹn') } }}>Thêm</button>
+        <form onSubmit={add} aria-label="Thêm lịch hẹn">
+          <label className="field">Nội dung<input value={t} onChange={(e) => setT(e.target.value)} placeholder="Ví dụ: Thử váy ở studio" /></label>
+          <label className="field">Ngày<input type="date" value={d} onChange={(e) => setD(e.target.value)} /></label>
+          <button className="btn sm" disabled={!t.trim() || !d}>Thêm</button>
+          {(!t.trim() || !d) && <span className="muted" style={{ fontSize: 13, marginLeft: 8 }}>Nhập nội dung và chọn ngày để thêm.</span>}
+        </form>
       </Card>
       {list.length === 0 ? <Empty title="Chưa có lịch hẹn" text="Thêm lịch để không bỏ lỡ việc quan trọng." /> :
         <Card>{list.map((e) => editing && editing.id === e.id ? (
@@ -93,7 +101,7 @@ export function Schedule() {
             <label className="field">Ngày<input type="date" value={editing.d} onChange={(ev) => setEditing({ ...editing, d: ev.target.value })} /></label>
             <div className="chips"><button className="btn sm" disabled={!editing.t.trim() || !editing.d}>Lưu</button><button type="button" className="btn sm secondary" onClick={() => setEditing(null)}>Huỷ</button></div>
           </form>
-        ) : <div key={e.id} className="row"><span className="grow"><b>{new Date(e.d + 'T00:00').toLocaleDateString('vi-VN')}</b> · {e.t} <small>({daysTo(e.d) >= 0 ? 'còn ' + daysTo(e.d) + ' ngày' : 'đã qua'})</small></span><button className="iconbtn" aria-label={'Sửa lịch hẹn ' + e.t} onClick={() => setEditing({ id: e.id, t: e.t, d: e.d })}><Pencil size={18} aria-hidden="true" /></button><button className="iconbtn danger" aria-label={'Xoá lịch hẹn ' + e.t} onClick={() => del(e)}><Trash2 size={18} aria-hidden="true" /></button></div>)}</Card>}
+        ) : <div key={e.id} className={'row' + (daysTo(e.d) < 0 ? ' past' : '')}><span className="grow"><b>{new Date(e.d + 'T00:00').toLocaleDateString('vi-VN')}</b> · {e.t}</span><span className={'tag' + (daysTo(e.d) >= 0 && daysTo(e.d) <= 7 ? ' warn' : '')}>{daysTo(e.d) > 0 ? 'Còn ' + daysTo(e.d) + ' ngày' : daysTo(e.d) === 0 ? 'Hôm nay' : 'Đã qua'}</span><button className="iconbtn" aria-label={'Sửa lịch hẹn ' + e.t} onClick={() => setEditing({ id: e.id, t: e.t, d: e.d })}><Pencil size={18} aria-hidden="true" /></button><button className="iconbtn danger" aria-label={'Xoá lịch hẹn ' + e.t} onClick={() => del(e)}><Trash2 size={18} aria-hidden="true" /></button></div>)}</Card>}
     </div>
   )
 }
@@ -108,6 +116,7 @@ function MyVendors({ cols }) {
   const [f, setF] = useState(MV_EMPTY)
   const [editId, setEditId] = useState(null) // nhớ theo id, không theo vị trí trong danh sách
   const [err, setErr] = useState('')
+  const [open, setOpen] = useState(list.length === 0) // có mục rồi thì thu gọn form, danh sách lên trước
   const field = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }))
   const typeLabel = (k) => (MV_TYPES.find(([t]) => t === k) || [k, k])[1]
   const cur = (p) => (Array.isArray(p.myVendors) ? p.myVendors : [])
@@ -124,7 +133,7 @@ function MyVendors({ cols }) {
     }
     setF(MV_EMPTY); setEditId(null)
   }
-  const edit = (x) => { setEditId(x.id); setErr(''); setF({ ...MV_EMPTY, ...x }) }
+  const edit = (x) => { setEditId(x.id); setErr(''); setF({ ...MV_EMPTY, ...x }); setOpen(true) }
   const remove = (x) => {
     const i = list.findIndex((y) => y.id === x.id)
     if (editId === x.id) { setEditId(null); setF(MV_EMPTY) }
@@ -136,6 +145,7 @@ function MyVendors({ cols }) {
       <h2 style={{ fontSize: 20, margin: '8px 0' }}>Nhà cung cấp của tôi</h2>
       <Card>
         <p className="muted" style={{ marginBottom: 8 }}>Ghi lại nơi hai bạn đã liên hệ, kèm giá họ báo. Chỉ lưu trên thiết bị này và trong bản sao lưu.</p>
+        {!open ? <button className="btn sm secondary" aria-expanded="false" onClick={() => setOpen(true)}>Mở form thêm nhà cung cấp</button> : <>
         <label className="field">Tên nhà cung cấp<input value={f.name} onChange={field('name')} /></label>
         <label className="field">Loại<select value={f.type} onChange={field('type')}>{MV_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="field">Liên hệ (số điện thoại, email, trang web)<input value={f.contact} onChange={field('contact')} /></label>
@@ -145,13 +155,14 @@ function MyVendors({ cols }) {
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn sm" onClick={save}>{editId ? 'Lưu thay đổi' : 'Thêm nhà cung cấp'}</button>
           {editId && <button className="btn sm secondary" onClick={() => { setEditId(null); setF(MV_EMPTY); setErr('') }}>Huỷ</button>}
-        </div>
+          {!editId && list.length > 0 && <button className="btn sm secondary" aria-expanded="true" onClick={() => { setOpen(false); setErr('') }}>Thu gọn</button>}
+        </div></>}
       </Card>
       {list.length === 0 ? <Empty title="Chưa có nhà cung cấp của hai bạn" text="Thêm ở form phía trên." /> :
         <div className="card">{list.map((x) => (
-          <div key={x.id} className="row" data-testid="my-vendor" style={{ alignItems: 'flex-start', gap: 8 }}>
-            <span style={{ flex: 1, minWidth: 0 }}><b>{x.name}</b><br /><small className="muted">{[typeLabel(x.type), x.contact, x.price && 'Giá đã báo: ' + x.price, x.note].filter(Boolean).join(' · ')}</small></span>
-            <select aria-label={'Trạng thái ' + x.name} value={cols.includes(x.status) ? x.status : cols[0]} onChange={(e) => set((p) => ({ myVendors: cur(p).map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }))}>{cols.map((c) => <option key={c}>{c}</option>)}</select>
+          <div key={x.id} className="row mv-row" data-testid="my-vendor">
+            <span className="mv-info"><b>{x.name}</b><br /><small className="muted">{[typeLabel(x.type), x.contact, x.price && 'Giá đã báo: ' + x.price, x.note].filter(Boolean).join(' · ')}</small></span>
+            <select className="sel" aria-label={'Trạng thái ' + x.name} value={cols.includes(x.status) ? x.status : cols[0]} onChange={(e) => set((p) => ({ myVendors: cur(p).map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }))}>{cols.map((c) => <option key={c}>{c}</option>)}</select>
             <button className="btn sm secondary" aria-label={'Sửa ' + x.name} onClick={() => edit(x)}>Sửa</button>
             <button className="iconbtn" aria-label={'Xoá ' + x.name} onClick={() => remove(x)}><Trash2 size={18} aria-hidden="true" /></button>
           </div>))}</div>}
@@ -180,7 +191,7 @@ function PreweddingTracker() {
         <div className="card">{list.map((v) => (
           <div key={v.id} className="row" data-testid="prewedding-studio" style={{ alignItems: 'center', gap: 8 }}>
             <span style={{ flex: 1, minWidth: 0 }}><Link to={'/vendor/' + v.id}>{v.name}</Link><br /><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" aria-label={"Fanpage " + v.name}>Fanpage</a> <span className="muted" style={{ fontSize: 13 }}>từ {fmt(v.priceFrom)}</span></span>
-            <select aria-label={'Trạng thái ' + v.name} value={status(v)} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{PW_COLS.map((c) => <option key={c}>{c}</option>)}</select>
+            <select className="sel" aria-label={'Trạng thái ' + v.name} value={status(v)} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{PW_COLS.map((c) => <option key={c}>{c}</option>)}</select>
           </div>))}</div>}
     </section>
   )
@@ -197,10 +208,10 @@ export function Board() {
       <PreweddingTracker />
       <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Từ danh sách tham khảo</h2>
       {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Nhà cung cấp để đưa vào bảng." /> :
-        <div className="vgrid">
+        <div className="vgrid board-cols">
           {COLS.map((c) => <Card key={c} title={c}>{items.filter((v) => (st[v.id] || ((s.quotes || []).some((q) => q.id === v.id) ? 'Đang báo giá' : 'Chưa chọn')) === c).map((v) =>
-            <div key={v.id} className="row"><Link to={'/vendor/' + v.id}>{v.name}</Link>
-              <select aria-label={'Trạng thái ' + v.name} value={c} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{COLS.map((x) => <option key={x}>{x}</option>)}</select></div>)}</Card>)}
+            <div key={v.id} className="row board-row"><Link to={'/vendor/' + v.id}>{v.name}</Link>
+              <select className="sel" aria-label={'Trạng thái ' + v.name} value={c} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{COLS.map((x) => <option key={x}>{x}</option>)}</select></div>)}</Card>)}
         </div>}
     </div>
   )
@@ -210,23 +221,34 @@ const THEMES = [['Hồng pastel', '#fde7ea', '#d6243f'], ['Xanh sage', '#e4efe4'
 export function Invitations() {
   const { s, set } = useStore(); const nav = useNavigate()
   const list = s.invites || []
+  const { toast } = useUi()
+  const title = (x) => (x.groom || '').trim() && (x.bride || '').trim() ? x.groom.trim() + ' & ' + x.bride.trim() : (x.groom || x.bride || '').trim() || 'Thiệp chưa đặt tên'
+  const remove = (x) => {
+    const i = list.findIndex((y) => y.id === x.id)
+    set((p) => ({ invites: (p.invites || []).filter((y) => y.id !== x.id) }))
+    toast('Đã xoá thiệp ' + title(x), { action: { label: 'Hoàn tác', run: () => set((p) => { const cur = p.invites || []; return cur.some((y) => y.id === x.id) ? {} : { invites: insertAt(cur, i, x) } }) } })
+  }
   const create = (i) => { const id = Date.now(); set({ invites: [...list, { id, theme: i, groom: COUPLE.a, bride: COUPLE.b, date: s.weddingDate, place: '', msg: 'Trân trọng kính mời bạn đến dự lễ cưới của chúng tôi.' }] }); nav('/invitation/' + id + '/edit') }
   return (
     <div className="page"><h1 className="ptitle">Thiệp cưới</h1>
       <p className="muted" data-testid="invite-note" style={{ marginBottom: 12 }}>Chọn mẫu để bắt đầu. Thiệp chỉ xem được trên thiết bị này; Plan Cưới chưa tạo link gửi khách. Muốn gửi, hai bạn chụp màn hình thiệp rồi gửi qua ứng dụng nhắn tin.</p>
       <div className="vgrid">{THEMES.map(([n, bg, fg], i) => <button key={n} className="card" style={{ background: bg, color: fg, cursor: 'pointer', textAlign: 'center' }} onClick={() => create(i)}><span className="sr-only">Tạo thiệp mẫu </span><b>{n}</b></button>)}</div>
-      <h3 style={{ margin: '16px 0 8px' }}>Thiệp của tôi</h3>
-      {list.length === 0 ? <Empty title="Chưa có thiệp" text="Chọn một mẫu ở trên." /> : list.map((x) => <div key={x.id} className="deal"><b style={{ flex: 1 }}>{x.groom || '...'} & {x.bride || '...'}</b><Link to={'/invitation/' + x.id + '/edit'} className="btn sm">Sửa</Link> <Link to={'/invitation/' + x.id + '/mobile'} className="btn sm">Xem</Link></div>)}
+      <h2 className="sech">Thiệp của tôi</h2>
+      {list.length === 0 ? <Empty title="Chưa có thiệp" text="Chọn một mẫu ở trên." /> : <div className="card">{list.map((x) => <div key={x.id} className="row" data-testid="my-invite">
+        <span className="grow"><b>{title(x)}</b><br /><small className="muted">Mẫu {(THEMES[x.theme] || THEMES[0])[0]}</small></span>
+        <Link to={'/invitation/' + x.id + '/edit'} className="btn sm secondary" aria-label={'Sửa thiệp ' + title(x)}>Sửa</Link>
+        <Link to={'/invitation/' + x.id + '/mobile'} className="btn sm secondary" aria-label={'Xem thiệp ' + title(x)}>Xem</Link>
+        <button className="iconbtn danger" aria-label={'Xoá thiệp ' + title(x)} onClick={() => remove(x)}><Trash2 size={18} aria-hidden="true" /></button></div>)}</div>}
     </div>
   )
 }
 function InvCard({ x }) {
   const [, bg, fg] = THEMES[x.theme] || THEMES[0]
   return (
-    <div style={{ background: bg, color: fg, borderRadius: 18, padding: 32, textAlign: 'center', maxWidth: 380, margin: '0 auto' }}>
+    <div className="invcard" style={{ background: bg, color: fg, borderRadius: 18, textAlign: 'center', maxWidth: 380, margin: '0 auto' }}>
       <p style={{ letterSpacing: '.12em', textTransform: 'uppercase', fontSize: 12 }}>Thiệp cưới</p>
       <h1 style={{ margin: '8px 0' }}>{x.groom || COUPLE.a} & {x.bride || COUPLE.b}</h1>
-      <p>{x.date ? new Date(x.date).toLocaleDateString('vi-VN', { dateStyle: 'full' }) : '[ngày cưới]'}</p><p>{x.place || '[địa điểm]'}</p>
+      <p>{x.date ? new Date(x.date).toLocaleDateString('vi-VN', { dateStyle: 'full' }) : <span className="inv-ph">[ngày cưới]</span>}</p><p>{x.place || <span className="inv-ph">[địa điểm]</span>}</p>
       <p style={{ marginTop: 14, fontStyle: 'italic' }}>{x.msg}</p>
     </div>
   )
@@ -237,7 +259,7 @@ export function InvitationEdit() {
   const up = (p) => set({ invites: s.invites.map((i) => (i.id === x.id ? { ...i, ...p } : i)) })
   return (
     <div className="page"><Back title="Sửa thiệp" />
-      <div className="grid2"><Card>
+      <div className="grid2 inv-edit"><Card>
         {[['groom', 'Tên thứ nhất'], ['bride', 'Tên thứ hai'], ['place', 'Địa điểm']].map(([k, l]) => <label key={k} className="field">{l}<input value={x[k]} onChange={(e) => up({ [k]: e.target.value })} /></label>)}
         <label className="field">Ngày cưới<input type="date" value={x.date} onChange={(e) => up({ date: e.target.value })} /></label>
         <label className="field">Lời mời<textarea rows="3" value={x.msg} onChange={(e) => up({ msg: e.target.value })} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10 }} /></label>
@@ -251,14 +273,41 @@ export function InvitationView() {
   const { s } = useStore(); const { id } = useParams(); const x = (s.invites || []).find((i) => String(i.id) === id)
   return <div className="page">{x ? <InvCard x={x} /> : <Empty h1 title="Không tìm thấy thiệp" text="" />}</div>
 }
+const normName = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim()
 export function Rsvp() {
-  const { s, set } = useStore(); const [n, setN] = useState('')
+  const { s, set } = useStore(); const { id } = useParams(); const [n, setN] = useState(''); const [msg, setMsg] = useState('')
+  const { toast } = useUi()
+  const inv = (s.invites || []).find((i) => String(i.id) === id)
+  if (!inv) return <div className="page"><Empty h1 title="Không tìm thấy thiệp" text="Thiệp này không có trên thiết bị. Mở lại từ mục Thiệp cưới." /><Link to="/thiep-cuoi" className="btn sm">Về Thiệp cưới</Link></div>
+  const guests = s.guests || []
+  const confirmed = guests.filter((g) => g && g.ok)
+  const add = (e) => {
+    e.preventDefault()
+    const name = n.trim()
+    if (!name) return setMsg('Nhập tên khách.')
+    const i = guests.findIndex((g) => normName(typeof g === 'string' ? g : g.n || '') === normName(name))
+    if (i >= 0) {
+      if (guests[i].ok) return setMsg(name + ' đã có trong danh sách xác nhận.')
+      set((p) => ({ guests: p.guests.map((g, j) => (j === i ? { ...g, ok: true } : g)) }))
+      toast('Đã đánh dấu ' + name + ' xác nhận'); setN(''); setMsg(''); return
+    }
+    set((p) => ({ guests: [...p.guests, { n: name, side: 'Chung', ok: true }] })); setN(''); setMsg(''); toast('Đã thêm ' + name)
+  }
   return (
     <div className="page"><Back title="Ghi khách xác nhận" />
-      <p className="muted" style={{ marginBottom: 12 }}>Khách không tự trả lời được qua Plan Cưới. Khi khách báo sẽ đến (qua điện thoại, tin nhắn), hai bạn nhập tên ở đây.</p>
-      <Card><div style={{ display: 'flex', gap: 8 }}><input className="field" style={{ margin: 0 }} aria-label="Tên khách xác nhận tham dự" placeholder="Tên khách xác nhận tham dự" value={n} onChange={(e) => setN(e.target.value)} />
-        <button className="btn sm" onClick={() => { if (n) { set((p) => ({ guests: [...p.guests, { n, side: 'Chung', ok: true }] })); setN('') } }}>Thêm</button></div>
-        <p className="muted" style={{ marginTop: 8 }}>{s.guests.filter((g) => g.ok).length} khách đã xác nhận · <Link to="/guests">Danh sách khách mời</Link></p></Card>
+      <p className="muted" style={{ marginBottom: 12 }}>Khách không tự trả lời được qua Plan Cưới. Khi khách báo sẽ đến (qua điện thoại, tin nhắn), hai bạn nhập tên ở đây. Tên đã có trong danh sách khách sẽ được đánh dấu xác nhận, không thêm trùng.</p>
+      <Card>
+        <form className="ask" onSubmit={add} style={{ marginBottom: 8 }}>
+          <input aria-label="Tên khách xác nhận tham dự" placeholder="Tên khách xác nhận tham dự" value={n} onChange={(e) => { setN(e.target.value); setMsg('') }} aria-describedby={msg ? 'rsvp-msg' : undefined} />
+          <button aria-label="Thêm khách xác nhận"><Plus size={18} aria-hidden="true" /></button>
+        </form>
+        {msg && <p id="rsvp-msg" role="alert" className="form-err">{msg}</p>}
+        <p className="muted">{confirmed.length} khách đã xác nhận · <Link to="/guests" className="link">Danh sách khách mời</Link></p>
+        {confirmed.length > 0 && <>
+          <h3 style={{ fontSize: 'var(--fs-md)', margin: '12px 0 4px' }}>Mới xác nhận</h3>
+          <ul data-testid="rsvp-recent" style={{ margin: 0, paddingLeft: 18 }}>{confirmed.slice(-5).reverse().map((g, k) => <li key={k}>{typeof g === 'string' ? g : g.n}</li>)}</ul>
+        </>}
+      </Card>
     </div>
   )
 }
