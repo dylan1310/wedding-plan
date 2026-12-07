@@ -357,3 +357,25 @@ input.field,textarea.field{border:1px solid var(--line-ui);border-radius:10px;pa
 @media(max-width:900px){.nav.sub,.side .grp-h{display:none}}
 @media(max-width:350px){.side .nav{font-size:10.5px;letter-spacing:-.02em}}
 @media(min-width:901px){.nav.hub{display:none}}
+
+/* Nhạc cưới: nút phát của dòng đang phát, thanh phát nổi dính đáy (trên thanh menu ở mobile). */
+.playbtn.on{background:var(--brand-soft);color:var(--brand-strong)}
+.row.song-now>.grow{color:var(--brand-strong)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .9s linear infinite}
+.miniplayer{position:sticky;bottom:16px;z-index:6;margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-2);padding:8px 10px 10px 16px;animation:pop-in var(--t-sm) var(--ease)}
+.mp-row{display:flex;align-items:center;gap:2px}
+.mp-title{min-width:0;padding-right:6px}
+.mp-title b,.mp-title small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mp-title small{color:var(--ink-3);font-size:var(--fs-xs)}
+.mp-play{background:var(--brand);color:var(--brand-ink);border-radius:999px}
+.mp-play:hover{background:var(--brand-strong)}
+.mp-seek{display:flex;align-items:center;gap:10px;font-size:var(--fs-xs);color:var(--ink-3);font-variant-numeric:tabular-nums;padding-right:6px}
+.mp-seek input{flex:1;min-width:0;height:28px;appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer}
+.mp-seek input::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(var(--brand),var(--brand)) 0/var(--p,0%) 100% no-repeat,var(--surface-2)}
+.mp-seek input::-moz-range-track{height:4px;border-radius:4px;background:var(--surface-2)}
+.mp-seek input::-moz-range-progress{height:4px;border-radius:4px;background:var(--brand)}
+.mp-seek input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5px;border-radius:50%;background:var(--brand)}
+.mp-seek input::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--brand)}
+@media(max-width:900px){.miniplayer{bottom:calc(var(--nav-h) + 8px + env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.spin,.miniplayer{animation:none}}
