@@ -26,6 +26,8 @@ test('comparison page lists every package, filters by kind and budget, sorts by 
   const all = PREWEDDING_STUDIOS.flatMap((v) => v.pkgs.map((k) => ({ ...k, studio: v.name })))
   await page.goto('/so-sanh-studio')
   const rows = page.getByTestId('pkg-row')
+  await expect(rows).toHaveCount(Math.min(15, all.length))
+  await page.getByRole('button', { name: `Hiện tất cả ${all.length} gói` }).click()
   await expect(rows).toHaveCount(all.length)
   const min = Math.min(...all.map((k) => k.price))
   await expect(rows.first()).toContainText(fmt(min))

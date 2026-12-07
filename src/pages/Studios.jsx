@@ -42,6 +42,8 @@ export default function Studios() {
   const [max, setMax] = useState('')
   const [sort, setSort] = useState('asc')
   const [hideNo, setHideNo] = useState(false)
+  const [all, setAll] = useState(false) // 25 studio, hơn 70 gói: mặc định hiện 15 gói đầu để trang không dài 11.000px
+  const LIMIT = 15
   let rows = ALL_PACKAGES.filter((k) => (!kind || k.kind === kind) && (!max || k.price <= +max) && !(hideNo && st[k.studio.id] === 'Không chọn'))
   rows = [...rows].sort((a, b) => sort === 'studio' ? a.studio.id - b.studio.id || a.price - b.price : sort === 'desc' ? b.price - a.price : a.price - b.price)
   const count = (c) => ALL_PACKAGES.filter((k) => k.kind === c).length
@@ -54,13 +56,14 @@ export default function Studios() {
         {Object.entries(PKG_KINDS).map(([c, n]) => <button key={c} className={'chip2' + (kind === c ? ' on' : '')} aria-pressed={kind === c} onClick={() => setKind(c)}>{n} ({count(c)})</button>)}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', marginBottom: 8 }}>
-        <select aria-label="Mức giá" value={max} onChange={(e) => setMax(e.target.value)}>{BUDGETS.map(([v, n]) => <option key={n} value={v}>{n}</option>)}</select>
-        <select aria-label="Sắp xếp" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
-        <label style={{ fontSize: 14 }}><input type="checkbox" checked={hideNo} onChange={(e) => setHideNo(e.target.checked)} /> Ẩn studio đã đánh dấu Không chọn</label>
+        <select className="sel" aria-label="Mức giá" value={max} onChange={(e) => setMax(e.target.value)}>{BUDGETS.map(([v, n]) => <option key={n} value={v}>{n}</option>)}</select>
+        <select className="sel" aria-label="Sắp xếp" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+        <label className="checkline"><input type="checkbox" checked={hideNo} onChange={(e) => setHideNo(e.target.checked)} /> Ẩn studio đã đánh dấu Không chọn</label>
       </div>
       <p className="muted" data-testid="pkg-count" style={{ fontSize: 14 }}>{rows.length} gói</p>
       {rows.length === 0 ? <div className="card"><b>Không có gói nào khớp</b><p className="muted">Nới mức giá hoặc chọn Tất cả.</p></div> :
-        <div className="card"><PackageTable rows={rows} /></div>}
+        <div className="card"><PackageTable rows={all ? rows : rows.slice(0, LIMIT)} />
+          {!all && rows.length > LIMIT && <button className="btn sm secondary" style={{ marginTop: 10 }} onClick={() => setAll(true)}>Hiện tất cả {rows.length} gói</button>}</div>}
       <section className="card" aria-label="Câu hỏi trước khi chốt studio" style={{ marginTop: 12 }}>
         <h2 style={{ fontSize: 18, margin: '0 0 8px' }}>Hỏi gì trước khi chốt studio</h2>
         <ol style={{ paddingLeft: 20, margin: 0 }}>{STUDIO_QUESTIONS.map(([q, why]) => <li key={q} style={{ marginBottom: 6 }}><b>{q}</b><br /><span className="muted" style={{ fontSize: 14 }}>{why}</span></li>)}</ol>

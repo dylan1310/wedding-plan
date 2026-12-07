@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Heart } from 'lucide-react'
+import { Heart, Trash2 } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { VENDORS, EXPLORE_CATS } from '../data.js'
 import { useUi } from '../ui.jsx'
@@ -8,7 +8,7 @@ import { useUi } from '../ui.jsx'
 const Back = ({ title }) => <h1 className="ptitle">{title}</h1>
 const Empty = ({ title, text, to, cta }) => (
   <div className="card" style={{ textAlign: 'center', padding: 32 }}>
-    <h3>{title}</h3><p style={{ color: 'var(--mut)', margin: '6px 0 14px' }}>{text}</p>
+    <h3>{title}</h3><p className="muted" style={{ margin: '6px 0 14px' }}>{text}</p>
     {to && <Link to={to} className="btn sm">{cta}</Link>}
   </div>
 )
@@ -29,15 +29,28 @@ export function Settings() {
 }
 
 export function Quote() {
-  const { s } = useStore()
+  const { s, set } = useStore()
+  const { toast } = useUi()
   const qs = s.quotes || []
+  const remove = (q) => {
+    const i = qs.findIndex((x) => x.id === q.id)
+    set((p) => ({ quotes: (p.quotes || []).filter((x) => x.id !== q.id) }))
+    toast('Đã bỏ ' + q.name + ' khỏi danh sách hỏi giá', { action: { label: 'Hoàn tác', run: () => set((p) => { const cur = p.quotes || []; return cur.some((x) => x.id === q.id) ? {} : { quotes: [...cur.slice(0, i), q, ...cur.slice(i)] } }) } })
+  }
+  const status = (q) => (s.vstatus || {})[q.id] || q.status || 'Đang báo giá'
   return (
     <div className="page">
       <Back title="Danh sách hỏi giá" />
       <p className="muted" style={{ marginBottom: 12 }}>Những nhà cung cấp hai bạn định hỏi giá. Plan Cưới không gửi yêu cầu đi — hai bạn tự liên hệ, có thể soạn tin nhắn ở mục Tài liệu.</p>
       {qs.length === 0
         ? <Empty title="Chưa có nhà cung cấp nào" text="Mở một nhà cung cấp và bấm Thêm vào danh sách hỏi giá." to="/explore" cta="Xem nhà cung cấp" />
-        : <div className="card">{qs.map((q) => <Link key={q.id} to={'/vendor/' + q.id} className="row"><span><b>{q.name}</b><br /><small>{q.date}</small></span></Link>)}<Link to="/documents" className="btn sm secondary" style={{ marginTop: 10 }}>Soạn tin nhắn hỏi giá</Link></div>}
+        : <div className="card">{qs.map((q) => (
+          <div key={q.id} className="row" data-testid="quote-item">
+            <Link to={'/vendor/' + q.id} className="grow" style={{ minWidth: 0 }}><b>{q.name}</b><br /><small className="muted">{q.date ? 'Thêm ngày ' + q.date : ''}</small></Link>
+            <span className={'tag' + (status(q) === 'Đã đặt lịch' ? ' ok' : '')}>{status(q)}</span>
+            <button className="iconbtn danger" aria-label={'Bỏ ' + q.name + ' khỏi danh sách hỏi giá'} onClick={() => remove(q)}><Trash2 size={18} aria-hidden="true" /></button>
+          </div>))}
+          <Link to="/documents?doc=quote" className="btn sm secondary" style={{ marginTop: 10 }}>Soạn tin nhắn hỏi giá</Link></div>}
       <Link to="/board" className="btn sm secondary" style={{ marginTop: 10 }}>Bảng theo dõi nhà cung cấp</Link>
     </div>
   )

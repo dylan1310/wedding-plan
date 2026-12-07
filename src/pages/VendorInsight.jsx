@@ -38,13 +38,14 @@ export default function VendorInsight({ v }) {
         {n.concept && <p style={{ margin: '4px 0 0', fontSize: 14 }}>{n.concept} <span className="muted">(Plan Cưới mô tả theo ảnh trong cẩm nang.)</span></p>}
       </div>}
       {n.src.length > 0 && <p className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>Nguồn: <Src list={n.src} /></p>}
-      {(g.range || g.look) && <div data-testid="insight-guide" style={{ marginTop: 10, borderTop: '1px solid var(--line, #e5e0d6)', paddingTop: 8 }}>
+      {(g.range || g.look) && <details data-testid="insight-guide" className="tipbox">
+        <summary>Mẹo chung khi chọn loại này{g.range ? ': mặt bằng giá, nên xem, nên hỏi' : ': nên xem, nên hỏi'}</summary>
         {g.range && <p style={{ margin: '4px 0', fontSize: 14 }}><b>Mặt bằng giá chung:</b> {g.range} {g.src && <span className="muted">Nguồn: <Src list={g.src} /></span>}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8 }}>
           <List title="Nên xem kỹ" items={g.look || []} testid="insight-look" />
           {!studio && <List title="Nên hỏi" items={g.ask || []} testid="insight-ask" />}
         </div>
-      </div>}
+      </details>}
     </section>
   )
 }

@@ -66,10 +66,10 @@ export default function Group() {
           return (
             <div key={v.id} className="card" data-testid="group-item">
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                <Link to={'/vendor/' + v.id} style={{ fontSize: 18, fontWeight: 700, color: 'inherit', textDecoration: 'none' }}>{v.name}</Link>
+                <Link to={'/vendor/' + v.id} className="gi-name">{v.name}</Link>
                 <FavBadge v={v} />
                 <span className="muted" style={{ fontSize: 14 }}>{grp.types.length > 1 ? LABEL[v.type] + ' · ' : ''}{v.area}</span>
-                <button className="heart" style={{ marginLeft: 'auto' }} aria-label={'Lưu ' + v.name} aria-pressed={on} onClick={() => tog('favs', v.id)}>
+                <button className="heart gi-heart" aria-label={'Lưu ' + v.name} aria-pressed={on} onClick={() => tog('favs', v.id)}>
                   <Heart size={16} fill={on ? 'var(--danger)' : 'none'} stroke={on ? 'var(--danger)' : 'currentColor'} />
                 </button>
               </div>
