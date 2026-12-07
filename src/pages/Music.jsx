@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, Play, Pause, Check, Plus, Trash2, ExternalLink,
 import { useStore } from '../store.jsx'
 import { useUi } from '../ui.jsx'
 import { insertAt } from '../plan.js'
-import { SLOTS, CORE_SLOTS, SONGS, SUGGEST, FOLDER_LABEL, DRIVE_FOLDER, songById, slotSongs, togglePick, movePick, embedUrl, openUrl, ytSearch, parseSongUrl, playlistText, audioUrl, playlistQueue, fmtTime, DRIVE_KEY } from '../music.js'
+import { SLOTS, CORE_SLOTS, SONGS, SUGGEST, DRIVE_FOLDER, songById, slotSongs, togglePick, movePick, embedUrl, openUrl, ytSearch, parseSongUrl, playlistText, audioUrl, playlistQueue, fmtTime, DRIVE_KEY } from '../music.js'
 
 // Nhạc cưới: nghe thử bài trong thư mục Drive ngay trong trang, chốt bài cho từng mục của chương trình,
 // thêm bài khác (link Drive / YouTube), sao chép playlist gửi MC / DJ.
@@ -32,29 +32,26 @@ const LIMIT = 8
 const MoreBtn = ({ n, onClick }) => <button type="button" className="btn sm secondary" style={{ marginTop: 8 }} onClick={onClick}><ChevronDown size={16} aria-hidden="true" /> Xem thêm {n} bài</button>
 
 // state: '' | 'playing' | 'paused' | 'loading' | 'frame'
-function SongRow({ song, state = '', onPlay, picked, onPick, onDelete, extra }) {
+function SongRow({ song, state = '', onPlay, picked, onPick, onDelete, below }) {
   const on = state === 'playing' || state === 'frame' || state === 'loading'
   return (
-    <div>
+    <div className="songrow">
       <div className={'row' + (state ? ' song-now' : '')} style={{ alignItems: 'flex-start' }}>
         <button className={'iconbtn' + (state ? ' playbtn on' : ' playbtn')} aria-label={(on ? 'Dừng ' : 'Nghe ') + song.title} aria-pressed={on} aria-busy={state === 'loading'} onClick={onPlay}>
           {state === 'loading' ? <Loader2 size={18} aria-hidden="true" className="spin" /> : on ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
         </button>
         <span className="grow" style={{ paddingTop: 10, overflowWrap: 'anywhere' }}>
           {song.title}
-          <small style={{ display: 'block' }}>
-            {song.folder ? FOLDER_LABEL[song.folder] : 'Hai bạn thêm'}
-            {song.note && <> · {song.note}</>}
-          </small>
+          {(!song.folder || song.note) && <small style={{ display: 'block' }}>{[!song.folder && 'Hai bạn thêm', song.note].filter(Boolean).join(' · ')}</small>}
         </span>
-        {extra}
         {onDelete && <button className="iconbtn danger" aria-label={'Xoá ' + song.title} onClick={onDelete}><Trash2 size={18} aria-hidden="true" /></button>}
         {onPick && (
-          <button className={'chip2' + (picked ? ' on' : '')} aria-pressed={picked} aria-label={(picked ? 'Bỏ chọn ' : 'Chọn ') + song.title} onClick={onPick} style={{ flex: 'none' }}>
-            {picked ? <><Check size={16} aria-hidden="true" />&nbsp;Đã chọn</> : 'Chọn'}
+          <button className={'iconbtn pickbtn' + (picked ? ' on' : '')} aria-pressed={picked} aria-label={(picked ? 'Bỏ chọn ' : 'Chọn ') + song.title} title={picked ? 'Đã chọn · bấm để bỏ' : 'Chọn bài này'} onClick={onPick}>
+            {picked ? <Check size={20} aria-hidden="true" /> : <Plus size={20} aria-hidden="true" />}
           </button>
         )}
       </div>
+      {below}
       {state === 'frame' && <Player song={song} />}
     </div>
   )
@@ -213,7 +210,7 @@ export default function Music() {
     <div className="page">
       <h1 className="ptitle">Nhạc cưới</h1>
       <div className="card">
-        <p>Nghe thử ngay trong trang, chọn bài cho từng mục theo thứ tự chương trình tiệc, rồi sao chép playlist gửi MC hoặc DJ.</p>
+        <p style={{ maxWidth: '62ch' }}>Nghe thử ngay trong trang, chọn bài cho từng mục theo thứ tự chương trình tiệc, rồi sao chép playlist gửi MC hoặc DJ.</p>
         <p style={{ margin: '12px 0 6px', fontWeight: 600 }}>Đã chốt nhạc <span style={{ float: 'right' }}>{doneSlots}/{CORE_SLOTS.length} mục chính</span></p>
         <div className="bar" role="progressbar" aria-label="Tiến độ chọn nhạc" aria-valuenow={doneSlots} aria-valuemin={0} aria-valuemax={CORE_SLOTS.length}><i style={{ width: (doneSlots / CORE_SLOTS.length) * 100 + '%' }} /></div>
         <div className="chips" style={{ marginTop: 12 }}>
@@ -227,7 +224,8 @@ export default function Music() {
           : 'Trình phát dùng bản xem trước của Google Drive, cần mạng và thư mục vẫn đang chia sẻ bằng link.'}</p>
       </div>
 
-      <nav className="card" aria-label="Menu playlist" data-testid="music-menu">
+      <div className="music-cols">
+      <nav className="card music-menu" aria-label="Menu playlist" data-testid="music-menu">
         <h3 style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-start' }}><ListMusic size={20} aria-hidden="true" /> Menu playlist</h3>
         <p className="muted" style={{ fontSize: 14, marginBottom: 6 }}>Theo thứ tự chương trình. Chạm một mục để mở và nghe thử.</p>
         {CORE_SLOTS.map(menuItem)}
@@ -235,6 +233,7 @@ export default function Music() {
         <p className="muted" style={{ fontSize: 13, marginBottom: 4 }}>Các mục tiệc cưới thường có mà danh sách chưa có. Không bắt buộc, chỉ vào playlist khi đã chọn bài.</p>
         {SLOTS.filter((x) => x.extra).map(menuItem)}
       </nav>
+      <div className="music-main">
 
       {SLOTS.map((sl, n) => {
         const songs = slotSongs(sl.id, picks, mine)
@@ -315,9 +314,9 @@ export default function Music() {
           const inSlots = SLOTS.filter((sl) => picked(sl.id, x.id)).map((sl) => SLOTS.indexOf(sl) + 1)
           return (
             <SongRow key={x.id} song={inSlots.length ? { ...x, note: 'Đang dùng ở mục ' + inSlots.join(', ') } : x} {...rowPlay(backupQ, bi)}
-              extra={(
-                <span style={{ display: 'flex', gap: 6, flex: 'none' }}>
-                  <select aria-label={'Mục cho ' + x.title} value={sel} onChange={(e) => setBackupSlot({ ...backupSlot, [x.id]: e.target.value })} style={{ minHeight: 44, maxWidth: 120, borderRadius: 10, border: '1px solid var(--line-ui)', background: 'var(--surface)', color: 'var(--ink)' }}>
+              below={(
+                <span className="bk-pick">
+                  <select aria-label={'Mục cho ' + x.title} value={sel} onChange={(e) => setBackupSlot({ ...backupSlot, [x.id]: e.target.value })}>
                     <option value="">Chọn mục…</option>
                     {SLOTS.map((sl, i) => <option key={sl.id} value={sl.id}>{i + 1}. {sl.title}</option>)}
                   </select>
@@ -327,6 +326,8 @@ export default function Music() {
           )
         })}
         {!more.bk && backup.length > LIMIT && <MoreBtn n={backup.length - LIMIT} onClick={() => setMore({ ...more, bk: true })} />}
+      </div>
+      </div>
       </div>
       <audio ref={audio} preload="none" hidden
         onPlaying={() => setSt((x) => ({ ...x, playing: true, loading: false }))}

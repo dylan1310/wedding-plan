@@ -82,7 +82,7 @@ export default function Me() {
     toast('Đã cập nhật thông tin cưới')
   }
   const left = s.weddingDate ? daysTo(s.weddingDate) : null
-  const stats = [['Khách mời', s.guests.length, '/guests'], ['Yêu thích', s.favs.length, '/favorites'], ['Nhà cung cấp đã chọn', Object.keys(s.picks).length, '/explore']]
+  const stats = [['Khách mời', s.guests.length, '/guests'], ['Yêu thích', s.favs.length, '/favorites'], ['Đã chọn', Object.keys(s.picks).length, '/explore']]
   return (
     <div className="page">
       <h1 className="ptitle">Của tôi</h1>
@@ -121,9 +121,11 @@ export default function Me() {
         </form>
       )}
 
-      <div className="stat">
-        {stats.map(([l, v, to]) => <Link key={l} to={to}><b>{v}</b>{l}</Link>)}
-      </div>
+      {stats.some(([, v]) => v > 0)
+        ? <div className="stat" aria-label="Số liệu của hai bạn">
+          {stats.map(([l, v, to]) => <Link key={l} to={to}><b>{v}</b>{l}</Link>)}
+        </div>
+        : <p className="muted" data-testid="me-stats-empty" style={{ margin: '0 0 16px' }}>Chưa có khách mời hay nhà cung cấp nào. Bắt đầu với <Link to="/guests" className="textlink">danh sách khách</Link> hoặc <Link to="/explore" className="textlink">tìm nhà cung cấp</Link>.</p>}
 
       <div className="card">
         <h3>Hoàn cảnh riêng</h3>
