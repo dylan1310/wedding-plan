@@ -7,12 +7,11 @@ import { useUi, EmptyState } from '../ui.jsx'
 import { tapLight } from '../platform/native.js'
 import { insightFor } from '../insights.js'
 import { guestName, removeAt, insertAt, GUEST_SIDES, sideLabel } from '../plan.js'
+import { digitsOf, groupDigits } from '../money.js'
 
 const SIDE_OPTIONS = GUEST_SIDES.map(([v, l]) => <option key={v} value={v}>{l}</option>)
 
 // Ô tiền: chỉ giữ chữ số, hiển thị có dấu chấm ngăn nghìn (300.000.000) ngay khi gõ.
-const digitsOf = (v) => String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15)
-const groupDigits = (v) => { const d = digitsOf(v); return d && +d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '' }
 
 export function Budget() {
   const { s, set } = useStore()
@@ -90,7 +89,8 @@ export function Guests() {
     <div className="page">
       <h1 className="ptitle">Danh sách khách</h1>
       <div className="card">
-        <div className="stat"><div><b>{s.guests.length}</b>khách</div><div><b>{confirmed}</b>đã xác nhận</div><div><b>{s.guests.filter((g) => g.side === 'Nhà trai').length} · {s.guests.filter((g) => g.side === 'Nhà gái').length}</b>nhóm 1 · nhóm 2</div></div>
+        <div className="stat"><div><b>{s.guests.length}</b>khách</div><div><b>{confirmed}</b>đã xác nhận</div><div><b>{s.guests.filter((g) => g.side === 'Nhà trai').length} · {s.guests.filter((g) => g.side === 'Nhà gái').length}</b>Nhóm 1 · Nhóm 2</div></div>
+        <p className="muted" data-testid="guest-groups-hint" style={{ fontSize: 13, margin: '-4px 0 10px' }}>Nhóm 1, Nhóm 2 do hai bạn tự quy ước, ví dụ khách của mỗi người. Khách chung của cả hai chọn Chung.</p>
         <form className="ask" onSubmit={add}>
           <input aria-label="Tên khách mời" value={n} onChange={(e) => setN(e.target.value)} placeholder="Tên khách mời" />
           <select aria-label="Bên" value={side} onChange={(e) => setSide(e.target.value)} style={{ border: 0, background: 'none', maxWidth: 110 }}>{SIDE_OPTIONS}</select>
@@ -99,17 +99,17 @@ export function Guests() {
         {s.guests.length === 0
           ? <EmptyState icon={Users} title="Chưa có khách mời">Thêm tên khách ở ô phía trên. Khách hai bạn ghi ở mục Ghi khách xác nhận (trong Thiệp cưới) cũng hiện ở đây.</EmptyState>
           : <>
-            <div className="guest-filters" role="search" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', margin: '12px 0' }}>
-              <input type="search" aria-label="Tìm khách theo tên" placeholder="Tìm khách theo tên" value={q} onChange={(e) => setQ(e.target.value)} style={{ flex: '1 1 160px', minWidth: 0 }} />
+            <div className="guest-filters" role="search">
+              <input type="search" aria-label="Tìm khách theo tên" placeholder="Tìm khách theo tên" value={q} onChange={(e) => setQ(e.target.value)} />
               <select aria-label="Lọc theo bên" value={fSide} onChange={(e) => setFSide(e.target.value)}><option value="all">Mọi nhóm</option>{SIDE_OPTIONS}</select>
               <select aria-label="Lọc theo xác nhận" value={fOk} onChange={(e) => setFOk(e.target.value)}><option value="all">Mọi trạng thái</option><option value="ok">Đã xác nhận</option><option value="no">Chưa xác nhận</option></select>
             </div>
             {filtering && <p className="muted" role="status" style={{ fontSize: 14, marginBottom: 6 }}>Đang hiện {rows.length}/{s.guests.length} khách.</p>}
-            {rows.length === 0 ? <p className="muted" data-testid="guests-no-match">Không có khách nào khớp bộ lọc.</p> : <table className="tbl">
+            {rows.length === 0 ? <p className="muted" data-testid="guests-no-match">Không có khách nào khớp bộ lọc.</p> : <table className="tbl guest-tbl">
             <thead><tr><th><span className="sr-only">Đã xác nhận</span></th><th>Tên</th><th>Nhóm · trạng thái</th><th><span className="sr-only">Sửa, xoá</span></th></tr></thead>
             <tbody>
               {rows.map(({ g, i }) => edit && edit.ref === g ? (
-                <tr key={i}><td colSpan={4}>
+                <tr key={i}><td colSpan={4} className="g-edit">
                   <form onSubmit={saveEdit} aria-label={'Sửa khách ' + guestName(g)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <input aria-label="Sửa tên khách" value={edit.n} onChange={(e) => setEdit({ ...edit, n: e.target.value })} autoFocus required style={{ flex: '1 1 140px', minWidth: 0 }} />
                     <select aria-label="Sửa bên" value={edit.side} onChange={(e) => setEdit({ ...edit, side: e.target.value })}>{SIDE_OPTIONS}</select>
@@ -118,9 +118,9 @@ export function Guests() {
                   </form>
                 </td></tr>
               ) : (
-                <tr key={i}><td style={{ width: 48, padding: 0 }}><label className="hit"><input type="checkbox" aria-label={'Xác nhận ' + guestName(g)} checked={!!g.ok} onChange={() => { if (!g.ok) tapLight(); upd(i, { ok: !g.ok }) }} /></label></td><td style={{ overflowWrap: 'anywhere' }}>{guestName(g)}</td>
-                  <td><span className="tag">{g.side ? sideLabel(g.side) : 'Chưa chọn nhóm'}</span> {g.ok ? <span className="tag ok">Đã xác nhận</span> : <span className="tag">Chưa xác nhận</span>}</td>
-                  <td style={{ width: 96, whiteSpace: 'nowrap' }}><button className="iconbtn" aria-label={'Sửa ' + guestName(g)} onClick={() => setEdit({ ref: g, n: guestName(g), side: ['Nhà trai', 'Nhà gái', 'Chung'].includes(g.side) ? g.side : 'Chung' })}><Pencil size={18} /></button><button className="iconbtn danger" aria-label={'Xoá ' + guestName(g)} onClick={() => { setEdit(null); del(i) }}><Trash2 size={18} /></button></td></tr>
+                <tr key={i}><td className="g-ck"><label className="hit"><input type="checkbox" aria-label={'Xác nhận ' + guestName(g)} checked={!!g.ok} onChange={() => { if (!g.ok) tapLight(); upd(i, { ok: !g.ok }) }} /></label></td><td className="g-nm">{guestName(g)}</td>
+                  <td className="g-tg"><span className="tag">{g.side ? sideLabel(g.side) : 'Chưa chọn nhóm'}</span> {g.ok ? <span className="tag ok">Đã xác nhận</span> : <span className="tag">Chưa xác nhận</span>}</td>
+                  <td className="g-act"><button className="iconbtn" aria-label={'Sửa ' + guestName(g)} onClick={() => setEdit({ ref: g, n: guestName(g), side: ['Nhà trai', 'Nhà gái', 'Chung'].includes(g.side) ? g.side : 'Chung' })}><Pencil size={18} /></button><button className="iconbtn danger" aria-label={'Xoá ' + guestName(g)} onClick={() => { setEdit(null); del(i) }}><Trash2 size={18} /></button></td></tr>
               ))}
             </tbody>
           </table>}
@@ -141,8 +141,8 @@ export function Compare() {
       <h1 className="ptitle">So sánh nhà cung cấp</h1>
       <div className="card">
         {list.length < 2 ? <p>Chọn ít nhất 2 nhà cung cấp ở mục Nhà cung cấp bằng nút "So sánh".</p> : (
-          <table className="tbl">
-            <thead><tr><th></th>{list.map((v) => <th key={v.id}>{v.name}</th>)}</tr></thead>
+          <table className="tbl cmp-tbl">
+            <thead><tr><th><span className="sr-only">Tiêu chí</span></th>{list.map((v) => <th key={v.id}>{v.name}</th>)}</tr></thead>
             <tbody>
               {[['Loại', (v) => TYPE_LABEL[v.type] || v.type], ['Khu vực', (v) => v.area],
                 ['Giá tham khảo', (v) => insightFor(v).price || 'Chưa có, hai bạn tự hỏi'],
@@ -150,7 +150,7 @@ export function Compare() {
                 ['Concept', (v) => { const n = insightFor(v); return n.tags.length ? n.tags.join(', ') : '—' }],
                 ['Nguồn', (v) => { const n = insightFor(v); return n.src.length ? n.src.map((x, i) => <span key={x.url}>{i > 0 && ' · '}<a className="link" href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></span>) : 'Chưa tìm được nguồn' }],
               ].map(([l, f]) => (
-                <tr key={l}><td><b>{l}</b></td>{list.map((v) => <td key={v.id} style={{ verticalAlign: 'top' }}>{f(v)}</td>)}</tr>
+                <tr key={l}><th scope="row">{l}</th>{list.map((v) => <td key={v.id}>{f(v)}</td>)}</tr>
               ))}
             </tbody>
           </table>

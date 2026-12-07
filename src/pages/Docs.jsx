@@ -112,18 +112,18 @@ export function VendorDetail() {
         <h1 style={{ margin: '8px 0' }}>{v.name}</h1>
         <FavBadge v={v} />
         <p>{v.area}</p>
-        {v.source === 'content' && <ContentDetail v={v} />}
-        {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
-        <VendorInsight v={v} />
-        {v.source === 'prewedding' && <StudioDetail v={v} />}
-        <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
-        <div className="chips">
+        <div className="chips vd-actions" data-testid="vendor-actions">
           <button className="btn sm secondary" aria-pressed={fav} onClick={() => toggle('favs')}>{fav ? 'Đã yêu thích' : 'Yêu thích'}</button>
           <button className="btn sm secondary" aria-pressed={s.compare.includes(v.id)} onClick={() => toggle('compare')}>{s.compare.includes(v.id) ? 'Bỏ so sánh' : 'So sánh'}</button>
           <button className="btn sm secondary" aria-pressed={s.picks[v.type] === v.id} onClick={() => set({ picks: { ...s.picks, [v.type]: v.id } })}>{s.picks[v.type] === v.id ? 'Đã chọn' : 'Chọn'}</button>
           <button className="btn sm" disabled={sent} onClick={() => { set((p) => ({ quotes: [...(p.quotes || []), { id: v.id, name: v.name, date: new Date().toLocaleDateString('vi-VN'), status: 'Đang báo giá' }] })); nav('/quote') }}>{sent ? 'Đã có trong danh sách hỏi giá' : 'Thêm vào danh sách hỏi giá'}</button>
         </div>
         <p className="muted" style={{ fontSize: 14, marginTop: 8 }}>Plan Cưới không liên hệ nhà cung cấp thay hai bạn. Danh sách hỏi giá giúp hai bạn tự theo dõi.</p>
+        {v.source === 'content' && <ContentDetail v={v} />}
+        {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
+        <VendorInsight v={v} />
+        {v.source === 'prewedding' && <StudioDetail v={v} />}
+        <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE}</p>
       </div>
     </div>
   )

@@ -398,3 +398,37 @@ p .textlink::after{content:"";position:absolute;inset:-12px -4px}
   .music-cols{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;align-items:start}
   .music-menu{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
 }
+/* Review 2: checkbox colour, guest list, filters, board, compare, vendor actions */
+input[type=checkbox],input[type=radio]{accent-color:var(--brand)}
+.guest-filters{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.guest-filters input{flex:1 1 220px;min-width:0}
+.guest-filters select{flex:1 1 140px;min-width:0}
+.guest-filters input,.guest-filters select,select.sel{border:1px solid var(--line-ui);border-radius:10px;padding:0 12px;background-color:var(--surface);color:var(--ink);font-size:var(--fs-md)}
+.guest-filters select,select.sel{appearance:none;-webkit-appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23776d66' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+.guest-tbl .g-ck{width:48px;padding:0}
+.guest-tbl .g-nm{overflow-wrap:anywhere}
+.guest-tbl .g-act{width:96px;white-space:nowrap}
+.guest-tbl .g-tg .tag{margin:2px 4px 2px 0}
+.board-row{flex-wrap:wrap}
+.board-row a{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+select.sel{min-height:44px;max-width:100%;padding-left:10px;padding-right:30px;background-position:right 8px center}
+.board-row select{flex:0 1 180px;min-width:0}
+.cmp-tbl th[scope=row]{font-weight:700;color:var(--ink);font-size:var(--fs-sm);vertical-align:top}
+.cmp-tbl td{vertical-align:top}
+.vd-actions{margin:8px 0 4px}
+@media(max-width:900px){
+  .guest-filters input{flex-basis:100%}
+  .guest-tbl{display:block;overflow:visible}
+  .guest-tbl thead{display:none}
+  .guest-tbl tbody{display:block}
+  .guest-tbl tr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"ck nm act" "ck tg act";align-items:center;column-gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .guest-tbl td{border:0;padding:0}
+  .guest-tbl .g-ck{grid-area:ck;width:auto}
+  .guest-tbl .g-nm{grid-area:nm;font-weight:600;font-size:var(--fs-md);padding-top:2px}
+  .guest-tbl .g-tg{grid-area:tg}
+  .guest-tbl .g-act{grid-area:act;width:auto}
+  .guest-tbl .g-edit{grid-column:1/-1}
+  .vgrid.board-cols{grid-template-columns:minmax(0,1fr)}
+  .cmp-tbl td{min-width:180px}
+  .cmp-tbl th:first-child{position:sticky;left:0;z-index:1;background:var(--surface);width:104px;min-width:104px;box-shadow:1px 0 0 var(--line)}
+}

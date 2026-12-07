@@ -151,7 +151,7 @@ function MyVendors({ cols }) {
         <div className="card">{list.map((x) => (
           <div key={x.id} className="row" data-testid="my-vendor" style={{ alignItems: 'flex-start', gap: 8 }}>
             <span style={{ flex: 1, minWidth: 0 }}><b>{x.name}</b><br /><small className="muted">{[typeLabel(x.type), x.contact, x.price && 'Giá đã báo: ' + x.price, x.note].filter(Boolean).join(' · ')}</small></span>
-            <select aria-label={'Trạng thái ' + x.name} value={cols.includes(x.status) ? x.status : cols[0]} onChange={(e) => set((p) => ({ myVendors: cur(p).map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }))}>{cols.map((c) => <option key={c}>{c}</option>)}</select>
+            <select className="sel" aria-label={'Trạng thái ' + x.name} value={cols.includes(x.status) ? x.status : cols[0]} onChange={(e) => set((p) => ({ myVendors: cur(p).map((y) => (y.id === x.id ? { ...y, status: e.target.value } : y)) }))}>{cols.map((c) => <option key={c}>{c}</option>)}</select>
             <button className="btn sm secondary" aria-label={'Sửa ' + x.name} onClick={() => edit(x)}>Sửa</button>
             <button className="iconbtn" aria-label={'Xoá ' + x.name} onClick={() => remove(x)}><Trash2 size={18} aria-hidden="true" /></button>
           </div>))}</div>}
@@ -180,7 +180,7 @@ function PreweddingTracker() {
         <div className="card">{list.map((v) => (
           <div key={v.id} className="row" data-testid="prewedding-studio" style={{ alignItems: 'center', gap: 8 }}>
             <span style={{ flex: 1, minWidth: 0 }}><Link to={'/vendor/' + v.id}>{v.name}</Link><br /><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" aria-label={"Fanpage " + v.name}>Fanpage</a> <span className="muted" style={{ fontSize: 13 }}>từ {fmt(v.priceFrom)}</span></span>
-            <select aria-label={'Trạng thái ' + v.name} value={status(v)} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{PW_COLS.map((c) => <option key={c}>{c}</option>)}</select>
+            <select className="sel" aria-label={'Trạng thái ' + v.name} value={status(v)} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{PW_COLS.map((c) => <option key={c}>{c}</option>)}</select>
           </div>))}</div>}
     </section>
   )
@@ -197,10 +197,10 @@ export function Board() {
       <PreweddingTracker />
       <h2 style={{ fontSize: 20, margin: '16px 0 8px' }}>Từ danh sách tham khảo</h2>
       {items.length === 0 ? <Empty title="Chưa có nhà cung cấp" text="Bấm tim hoặc Thêm vào danh sách hỏi giá ở mục Nhà cung cấp để đưa vào bảng." /> :
-        <div className="vgrid">
+        <div className="vgrid board-cols">
           {COLS.map((c) => <Card key={c} title={c}>{items.filter((v) => (st[v.id] || ((s.quotes || []).some((q) => q.id === v.id) ? 'Đang báo giá' : 'Chưa chọn')) === c).map((v) =>
-            <div key={v.id} className="row"><Link to={'/vendor/' + v.id}>{v.name}</Link>
-              <select aria-label={'Trạng thái ' + v.name} value={c} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{COLS.map((x) => <option key={x}>{x}</option>)}</select></div>)}</Card>)}
+            <div key={v.id} className="row board-row"><Link to={'/vendor/' + v.id}>{v.name}</Link>
+              <select className="sel" aria-label={'Trạng thái ' + v.name} value={c} onChange={(e) => set({ vstatus: { ...st, [v.id]: e.target.value } })}>{COLS.map((x) => <option key={x}>{x}</option>)}</select></div>)}</Card>)}
         </div>}
     </div>
   )
