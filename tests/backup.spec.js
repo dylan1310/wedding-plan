@@ -50,7 +50,7 @@ test.describe('backup / restore', () => {
     const st = await readState(page)
     expect(st.guests).toHaveLength(2); expect(st.favs).toEqual([1, 2]); expect(st.budget).toBe(300000000)
     await page.goto('/guests'); await expect(page.getByText('Khách 1')).toBeVisible()
-    await page.goto('/budget'); await expect(page.locator('input[type=number]').first()).toHaveValue('300000000')
+    await page.goto('/budget'); await expect(page.getByLabel('Tổng ngân sách (đồng)')).toHaveValue('300.000.000')
   })
 
   test('invalid JSON -> error, data untouched', async ({ page }) => {
