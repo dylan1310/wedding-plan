@@ -1,19 +1,19 @@
 import { Link } from 'react-router-dom'
-import { CalendarHeart, ChevronRight, Users, Wallet, Store, Mail, FileText, CalendarClock, Music } from 'lucide-react'
+import { CalendarHeart, ChevronRight, Users, Wallet, Mail, FileText, CalendarClock, Music } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { STAGES, daysTo, fmt } from '../data.js'
 import { tapLight } from '../platform/native.js'
 import { currentStage, nextTasks, upcomingAgenda } from '../plan.js'
 import { COUPLE } from '../couple.js'
 
-// Quick actions only: the full list of tools lives in Của tôi › Kế hoạch.
+// Quick actions only: the full list of tools lives in Của tôi › Kế hoạch. Nhà cung cấp đã có ở thanh tab nên không lặp lại.
+// Khách mời và Ngân sách hiện số liệu thật thay cho mô tả (gộp khối Tổng quan cũ vào đây).
 const ACTIONS = [
   ['/guests', 'Khách mời', 'Danh sách và ghi nhận ai sẽ đến', Users],
   ['/budget', 'Ngân sách', 'Dự kiến và thực chi theo hạng mục', Wallet],
   ['/schedule', 'Lịch hẹn', 'Xem váy, thử món, chụp ảnh…', CalendarClock],
   ['/nhac-cuoi', 'Nhạc cưới', 'Nghe thử và chốt playlist theo chương trình', Music],
   ['/thiep-cuoi', 'Thiệp cưới', 'Làm thiệp và ghi lại khách trả lời', Mail],
-  ['/explore', 'Nhà cung cấp', 'Nhà hàng, studio, váy cưới…', Store],
   ['/documents', 'Tài liệu', 'Báo cáo ngân sách, kịch bản, mẫu tin nhắn', FileText],
 ]
 
@@ -33,6 +33,10 @@ export default function Home() {
   const spent = Object.values(s.spent || {}).reduce((a, b) => a + (+b || 0), 0)
   const over = s.budget > 0 && spent > s.budget
   const toggle = (k) => { if (!s.done[k]) tapLight(); set((p) => ({ done: { ...p.done, [k]: !p.done[k] } })) }
+  const stats = {
+    '/guests': guests.length ? <><b>{confirmed}/{guests.length}</b> khách đã xác nhận</> : 'Chưa có danh sách khách',
+    '/budget': s.budget ? (over ? <><b>{fmt(spent)}</b> · vượt ngân sách {fmt(spent - s.budget)}</> : <><b>{fmt(spent)}</b> Đã chi / {fmt(s.budget)}</>) : 'Chưa đặt ngân sách',
+  }
   const dateLabel = s.weddingDate ? new Date(s.weddingDate + 'T00:00').toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
   return (
@@ -84,17 +88,10 @@ export default function Home() {
           </section>
         </div>
         <div>
-          <section className="card homesum" aria-label="Tổng quan">
-            <h3>Tổng quan</h3>
-            <Link to="/guests"><span>Khách mời</span>{guests.length ? <span><b>{confirmed}/{guests.length}</b> đã xác nhận</span> : <span className="muted">Chưa có danh sách khách</span>}</Link>
-            <Link to="/budget" className={over ? 'over' : ''}><span>Ngân sách</span>{s.budget
-              ? <span><b>{fmt(spent)}</b> {over ? 'Vượt ngân sách ' + fmt(spent - s.budget) : 'Đã chi / ' + fmt(s.budget)}</span>
-              : <span className="muted">Chưa đặt ngân sách</span>}</Link>
-          </section>
-          <section className="card">
+          <section className="card homesum" aria-label="Làm nhanh">
             <h3>Làm nhanh</h3>
             {ACTIONS.map(([to, t, d, Icon]) => (
-              <Link key={to} to={to} className="row"><span className="ic"><Icon size={20} aria-hidden="true" /></span><span className="grow"><b style={{ fontWeight: 600 }}>{t}</b><br /><small>{d}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
+              <Link key={to} to={to} className={'row' + (to === '/budget' && over ? ' over' : '')}><span className="ic"><Icon size={20} aria-hidden="true" /></span><span className="grow"><b style={{ fontWeight: 600 }}>{t}</b><br /><small>{stats[to] || d}</small></span><ChevronRight size={18} aria-hidden="true" /></Link>
             ))}
           </section>
         </div>

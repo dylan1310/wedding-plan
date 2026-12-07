@@ -22,7 +22,7 @@ test('Home shows the couple identity and no generic stat tiles on a fresh instal
   await expect(page.getByTestId('app-sticky-header')).toContainText('Plan Cưới')
   await expect(page.locator('main .stat')).toHaveCount(0)
   // No invented figures: empty data shows setup text, not zeros or percentages.
-  const sum = page.getByRole('region', { name: 'Tổng quan' })
+  const sum = page.getByRole('region', { name: 'Làm nhanh' })
   await expect(sum).toContainText('Chưa có danh sách khách')
   await expect(sum).toContainText('Chưa đặt ngân sách')
   await expect(page.locator('main')).not.toContainText('0%')

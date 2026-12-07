@@ -10,6 +10,10 @@ import { guestName, removeAt, insertAt, GUEST_SIDES, sideLabel } from '../plan.j
 
 const SIDE_OPTIONS = GUEST_SIDES.map(([v, l]) => <option key={v} value={v}>{l}</option>)
 
+// Ô tiền: chỉ giữ chữ số, hiển thị có dấu chấm ngăn nghìn (300.000.000) ngay khi gõ.
+const digitsOf = (v) => String(v ?? '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 15)
+const groupDigits = (v) => { const d = digitsOf(v); return d && +d ? d.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '' }
+
 export function Budget() {
   const { s, set } = useStore()
   const spent = Object.values(s.spent).reduce((a, b) => a + (+b || 0), 0)
@@ -20,21 +24,23 @@ export function Budget() {
     <div className="page">
       <h1 className="ptitle">Ngân sách cưới</h1>
       <div className="card">
-        <label className="field">Tổng ngân sách (đồng)<input type="number" inputMode="numeric" min="0" value={s.budget || ''} onChange={(e) => set({ budget: Math.max(0, +e.target.value || 0) })} /></label>
+        <label className="field">Tổng ngân sách (đồng)<input type="text" inputMode="numeric" autoComplete="off" placeholder="Vd: 300.000.000" value={groupDigits(s.budget)} onChange={(e) => set({ budget: +digitsOf(e.target.value) || 0 })} /></label>
         <p className="muted" style={{ fontSize: 14, marginBottom: 8 }}>Cũng có thể đổi ở Của tôi › Thông tin cưới.</p>
-        <div className="stat money">
-          <div><b>{fmt(s.budget)}</b>Tổng ngân sách</div>
-          <div><b>{fmt(spent)}</b>Đã chi</div>
-          <div className={over ? 'over' : ''}><b>{fmt(Math.abs(left))}</b>{over ? 'Vượt ngân sách' : 'Còn lại'}</div>
-        </div>
-        <div className={'bar' + (over ? ' over' : '')} role="progressbar" aria-label="Đã chi so với ngân sách" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+        {(s.budget > 0 || spent > 0) && <>
+          <div className="stat money">
+            <div><b>{fmt(s.budget)}</b>Tổng ngân sách</div>
+            <div><b>{fmt(spent)}</b>Đã chi</div>
+            <div className={over ? 'over' : ''}><b>{fmt(Math.abs(left))}</b>{over ? 'Vượt ngân sách' : 'Còn lại'}</div>
+          </div>
+          <div className={'bar' + (over ? ' over' : '')} role="progressbar" aria-label="Đã chi so với ngân sách" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + '%' }} /></div>
+        </>}
         {over && <p className="notice danger" role="status" style={{ marginTop: 12 }}>Tổng thực chi đã vượt ngân sách {fmt(-left)}.</p>}
         {!s.budget && <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>Nhập tổng ngân sách để xem số tiền gợi ý cho từng hạng mục.</p>}
       </div>
       <div className="card">
         <h3>Theo hạng mục</h3>
         <table className="tbl">
-          <thead><tr><th>Hạng mục</th><th className="num">Gợi ý theo tỷ lệ</th><th>Thực chi (đồng)</th></tr></thead>
+          <thead><tr><th>Hạng mục</th><th className="num">Gợi ý</th><th style={{ width: '40%' }}>Thực chi (đồng)</th></tr></thead>
           <tbody>
             {BUDGET_ITEMS.map(([n, pct]) => {
               const plan = s.budget ? (s.budget * pct) / 100 : 0
@@ -42,7 +48,7 @@ export function Budget() {
               const itemOver = plan > 0 && act > plan
               return (
                 <tr key={n}><td>{n}{itemOver && <><br /><span className="tag danger">Vượt {fmt(act - plan)}</span></>}</td><td className="num">{s.budget ? fmt(plan) : pct + '%'}</td>
-                  <td><input type="number" inputMode="numeric" min="0" aria-label={'Đã chi: ' + n} value={s.spent[n] || ''} onChange={(e) => set((p) => ({ spent: { ...p.spent, [n]: e.target.value } }))} />{act > 0 && <small className="muted" style={{ display: 'block', fontSize: 12, marginTop: 2 }}>{fmt(act)}</small>}</td></tr>
+                  <td><input className="money-in" type="text" inputMode="numeric" autoComplete="off" placeholder="0" aria-label={'Đã chi: ' + n} value={groupDigits(s.spent[n])} onChange={(e) => { const v = digitsOf(e.target.value); set((p) => ({ spent: { ...p.spent, [n]: v } })) }} /></td></tr>
               )
             })}
           </tbody>

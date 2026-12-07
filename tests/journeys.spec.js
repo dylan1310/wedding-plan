@@ -66,8 +66,10 @@ test('guest form ignores empty names', async ({ page }) => {
 test('budget totals and spending persist', async ({ page }) => {
   await page.goto('/budget')
   await page.getByLabel('Tổng ngân sách (đồng)').fill('100000000')
-  const first = page.locator('tbody input[type=number]').first()
+  await expect(page.getByLabel('Tổng ngân sách (đồng)')).toHaveValue('100.000.000')
+  const first = page.locator('tbody input').first()
   await first.fill('25000000')
+  await expect(first).toHaveValue('25.000.000')
   await page.reload()
   const s = await state(page)
   expect(s.budget).toBe(100000000)

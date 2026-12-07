@@ -48,22 +48,22 @@ export default function Explore() {
     <div className="page">
       <h1 style={{ fontSize: 30 }}>Nhà cung cấp</h1>
       <p style={{ color: 'var(--mut)', marginBottom: 16 }}>{VENDORS.length} nhà cung cấp đã research cho hai bạn, chia theo 6 nhóm. Chọn nhóm hoặc tìm theo tên.</p>
-        <nav className="ghub" aria-label="Nhóm nhà cung cấp" data-testid="group-hub" style={{ padding: 0, overflowX: 'visible' }}>
-          {GROUPS.map((g) => { const I = catIcon(g.types[0]); const n = VENDORS.filter((v) => g.types.includes(v.type)).length; return (
-            <Link key={g.path} to={g.path} className="gtile"><span className="ic" aria-hidden="true"><I size={24} /></span><span><b>{g.label}</b><small>{g.types.map((k) => LABEL[k]).join(', ')} · {n}</small></span></Link>
-          ) })}
-        </nav>
-        <div className="sbar">
-          <label className="search" style={{ background: 'var(--surface)', border: '1px solid var(--line-ui)', marginTop: 16 }}>
-            <Search size={18} /><input value={sp.get('q') || ''} onChange={(e) => upd('q', e.target.value)} placeholder="Tìm theo tên hoặc khu vực" aria-label="Tìm kiếm" />
+        <div className="sbar" style={{ marginBottom: 16 }}>
+          <label className="search" style={{ background: 'var(--surface)', border: '1px solid var(--line-ui)' }}>
+            <Search size={18} aria-hidden="true" /><input value={sp.get('q') || ''} onChange={(e) => upd('q', e.target.value)} placeholder="Tìm tên hoặc khu vực" aria-label="Tìm kiếm" />
           </label>
-          <button className="pill" onClick={() => setFilterOpen(!filterOpen)}><SlidersHorizontal size={16} /> Bộ lọc</button>
+          <button className={'pill' + (filterOpen || fav ? ' on' : '')} aria-expanded={filterOpen} onClick={() => setFilterOpen(!filterOpen)}><SlidersHorizontal size={16} aria-hidden="true" /> Bộ lọc</button>
         </div>
         {filterOpen && (
-          <div className="card" style={{ marginTop: 12 }}>
+          <div className="card" style={{ marginBottom: 16 }}>
             <label style={{ display: 'flex', gap: 8 }}><input type="checkbox" checked={fav} onChange={(e) => upd('fav', e.target.checked ? '1' : '')} /> Chỉ hiện nhà cung cấp đã lưu</label>
           </div>
         )}
+        <nav className="ghub" aria-label="Nhóm nhà cung cấp" data-testid="group-hub" style={{ padding: 0, overflowX: 'visible' }}>
+          {GROUPS.map((g) => { const I = catIcon(g.types[0]); const n = VENDORS.filter((v) => g.types.includes(v.type)).length; return (
+            <Link key={g.path} to={g.path} className="gtile"><span className="ic" aria-hidden="true"><I size={24} /></span><span className="gt-txt"><b>{g.label}</b><small>{g.types.map((k) => LABEL[k]).join(', ')}</small></span><span className="gt-n" aria-label={n + ' nhà cung cấp'}>{n}</span></Link>
+          ) })}
+        </nav>
         {(q || fav || type !== 'all') ? <>
         <div style={{ margin: '16px 0 12px', display: 'flex', alignItems: 'center' }}>
           <b>{list.length.toLocaleString('vi-VN')} nhà cung cấp</b>
