@@ -434,6 +434,8 @@ select.sel{min-height:44px;max-width:100%;padding-left:10px;padding-right:30px;b
 }
 /* Review 2, phần còn lại */
 .sech{font-size:20px;margin:20px 0 8px}
+.sched-month .sech{font-size:16px;margin:16px 0 4px}
+.sched-month:first-child .sech{margin-top:0}
 .row.past{opacity:.6}
 .mv-row{align-items:center;gap:8px;flex-wrap:wrap}
 .mv-info{flex:1 1 220px;min-width:0}

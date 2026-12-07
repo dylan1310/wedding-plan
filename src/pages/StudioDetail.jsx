@@ -69,17 +69,23 @@ function PackageCards({ pkgs }) {
     </div>))
 }
 
-export default function StudioDetail({ v }) {
+// Giá từ / đến / số gói: hiện một lần, ngay dưới tên studio (khối "Để dễ quyết định" không lặp lại giá).
+export function StudioFacts({ v }) {
   const prices = v.pkgs.map((x) => x.price)
+  return (
+    <div data-testid="studio-facts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, margin: '8px 0' }}>
+        {[['Giá từ', fmt(Math.min(...prices))], ['Đến', fmt(Math.max(...prices))], ['Số gói', v.pkgs.length], ['Loại gói', [...new Set(v.pkgs.map((x) => PKG_KINDS[x.kind]))].join(', ')]].map(([k, val]) => (
+          <div key={k} style={{ background: 'var(--soft, #f3efe7)', borderRadius: 10, padding: '8px 12px' }}><div className="muted" style={{ fontSize: 12 }}>{k}</div><b>{val}</b></div>))}
+      </div>
+  )
+}
+
+export default function StudioDetail({ v }) {
   const near = VENDORS.filter((x) => x.source === 'prewedding' && x.id !== v.id)
     .sort((a, b) => Math.abs(a.priceFrom - v.priceFrom) - Math.abs(b.priceFrom - v.priceFrom)).slice(0, 4)
   const h2 = { fontSize: 18, margin: '20px 0 6px' }
   return (
     <section aria-label="Chi tiết studio" data-testid="vendor-pkgs">
-      <div data-testid="studio-facts" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, margin: '8px 0' }}>
-        {[['Giá từ', fmt(Math.min(...prices))], ['Đến', fmt(Math.max(...prices))], ['Số gói', v.pkgs.length], ['Loại gói', [...new Set(v.pkgs.map((x) => PKG_KINDS[x.kind]))].join(', ')]].map(([k, val]) => (
-          <div key={k} style={{ background: 'var(--soft, #f3efe7)', borderRadius: 10, padding: '8px 12px' }}><div className="muted" style={{ fontSize: 12 }}>{k}</div><b>{val}</b></div>))}
-      </div>
       {v.address && <p style={{ margin: '4px 0' }}>Địa chỉ: {v.address}</p>}
       {v.phone && <p style={{ margin: '4px 0' }}>Điện thoại: {v.phone.split('·').map((n, i) => <span key={n}>{i > 0 && ' · '}<a className="link" href={'tel:' + n.replace(/\D/g, '')}>{n.trim()}</a></span>)}</p>}
       {v.note && <p style={{ margin: '4px 0' }}>{v.note}</p>}

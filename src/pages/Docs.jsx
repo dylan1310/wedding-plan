@@ -8,7 +8,7 @@ import { useStore } from '../store.jsx'
 import { BUDGET_ITEMS, VENDORS, VENDOR_NOTE, fmt } from '../data.js'
 import { displayName } from '../couple.js'
 import ContentDetail from './ContentDetail.jsx'
-import StudioDetail from './StudioDetail.jsx'
+import StudioDetail, { StudioFacts } from './StudioDetail.jsx'
 import VendorInsight from './VendorInsight.jsx'
 
 const dateStr = (d) => (d ? new Date(d).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }) : '[ngày cưới]')
@@ -127,6 +127,7 @@ export function VendorDetail() {
         </div>
         {v.source === 'content' && <ContentDetail v={v} />}
         {v.source === 'prewedding' && v.link && <p style={{ margin: '8px 0' }}><a className="link" href={v.link} target="_blank" rel="noopener noreferrer" data-testid="vendor-link">Mở fanpage của {v.name}</a></p>}
+        {v.source === 'prewedding' && <StudioFacts v={v} />}
         <VendorInsight v={v} />
         {v.source === 'prewedding' && <StudioDetail v={v} />}
         <p role="note" className="muted" data-testid="vendor-note" style={{ margin: '8px 0', fontSize: 14 }}>{VENDOR_NOTE} Plan Cưới không liên hệ nhà cung cấp thay hai bạn.</p>

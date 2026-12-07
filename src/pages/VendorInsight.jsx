@@ -22,7 +22,7 @@ export default function VendorInsight({ v }) {
       <h2 style={h2}>Để dễ quyết định</h2>
       {!studio && !n.found && <p data-testid="insight-missing" style={{ margin: '4px 0' }}>Chưa tìm được nguồn đáng tin về {v.name}. Hai bạn tự hỏi giá, xem đánh giá và ghé tận nơi trước khi chốt.</p>}
       {n.about && <p style={{ margin: '4px 0' }}>{n.about}</p>}
-      {n.price && <p style={{ margin: '4px 0' }}><b>Giá tham khảo:</b> {n.price}</p>}
+      {n.price && !studio && <p style={{ margin: '4px 0' }}><b>Giá tham khảo:</b> {n.price}</p>}
       {(n.pros.length > 0 || n.cons.length > 0) && <>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 8, margin: '8px 0 4px' }}>
           <List title="Điểm mạnh" items={n.pros} testid="insight-pros" />
