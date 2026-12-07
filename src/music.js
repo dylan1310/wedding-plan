@@ -130,6 +130,44 @@ export function parseSongUrl(url) {
   return { kind: 'link', url: u }
 }
 
+// API key Google Drive (chỉ đọc file công khai, giới hạn theo domain trong Google Cloud) để phát thẳng bằng <audio>:
+// tải nhanh, tua được, phát liên tục cả playlist. Drive chặn trang khác phát file của nó bằng link tải (lỗi ORB / 403),
+// nên không có key thì phải dùng bản xem trước của Drive trong iframe (chậm hơn). Đặt bằng biến môi trường VITE_DRIVE_KEY lúc build.
+export const DRIVE_KEY = (import.meta.env && import.meta.env.VITE_DRIVE_KEY) || ''
+const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac)(?:[?#]|$)/i
+
+// Id file Drive của một bài (bài trong catalog, hoặc bài tự thêm bằng link Drive); null nếu không phải Drive.
+export function driveId(song) {
+  if (!song) return null
+  if (song.folder) return song.id
+  const p = parseSongUrl(song.url)
+  return p && p.kind === 'drive' ? p.id : null
+}
+
+// URL phát trực tiếp bằng <audio>; null nếu bài chỉ nghe được qua iframe (YouTube, Drive khi chưa có key) hoặc mở link.
+export function audioUrl(song, key = DRIVE_KEY) {
+  const id = driveId(song)
+  if (id) return key ? `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${encodeURIComponent(key)}` : null
+  const p = parseSongUrl(song?.url)
+  return p && p.kind === 'link' && AUDIO_EXT.test(p.url) ? p.url : null
+}
+
+// Hàng đợi phát cả playlist: bài đã chọn theo thứ tự chương trình, mỗi phần tử { slot, song }.
+export function playlistQueue(picks = {}, mine = []) {
+  const out = []
+  for (const sl of SLOTS) for (const id of Array.isArray(picks?.[sl.id]) ? picks[sl.id] : []) {
+    const song = songById(id, mine)
+    if (song) out.push({ slot: sl.id, song })
+  }
+  return out
+}
+
+export const fmtTime = (sec) => {
+  if (!Number.isFinite(sec) || sec < 0) return '0:00'
+  const m = Math.floor(sec / 60); const x = Math.floor(sec % 60)
+  return m + ':' + String(x).padStart(2, '0')
+}
+
 // URL để nhúng trình phát trong trang; null nếu không nhúng được (chỉ mở link).
 export function embedUrl(song) {
   if (!song) return null

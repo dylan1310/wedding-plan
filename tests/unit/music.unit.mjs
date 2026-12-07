@@ -1,7 +1,7 @@
 // Chạy: node --test tests/unit/music.unit.mjs — catalog và helper nhạc cưới (không React).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SLOTS, CORE_SLOTS, SONGS, SUGGEST, songById, slotSongs, togglePick, movePick, parseSongUrl, embedUrl, openUrl, playlistText } from '../../src/music.js'
+import { SLOTS, CORE_SLOTS, SONGS, SUGGEST, songById, slotSongs, togglePick, movePick, parseSongUrl, embedUrl, openUrl, playlistText, driveId, audioUrl, playlistQueue, fmtTime } from '../../src/music.js'
 import { mergeStateReport } from '../../src/backup.js'
 import { isRootTab } from '../../src/nav.js'
 
@@ -84,3 +84,31 @@ test('backup merge keeps music picks and user songs from both sides', () => {
 })
 
 test('/nhac-cuoi is a bottom-nav tab (no Back button)', () => assert.ok(isRootTab('/nhac-cuoi')))
+
+test('audioUrl streams Drive songs through the Drive API only when a key is set', () => {
+  const folder = SONGS[0]
+  assert.equal(driveId(folder), folder.id)
+  assert.equal(audioUrl(folder, ''), null)
+  assert.equal(audioUrl(folder, 'k&y'), `https://www.googleapis.com/drive/v3/files/${folder.id}?alt=media&key=k%26y`)
+  const link = { url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz_-0123/view?usp=sharing' }
+  assert.equal(driveId(link), '1AbCdEfGhIjKlMnOpQrStUvWxYz_-0123')
+  assert.match(audioUrl(link, 'k'), /files\/1AbCdEfGhIjKlMnOpQrStUvWxYz_-0123\?alt=media&key=k$/)
+  assert.equal(audioUrl({ url: 'https://example.com/a.mp3?x=1' }, ''), 'https://example.com/a.mp3?x=1')
+  assert.equal(audioUrl({ url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }, 'k'), null)
+  assert.equal(audioUrl({ url: 'javascript:alert(1)//.mp3' }, 'k'), null)
+  assert.equal(audioUrl(null, 'k'), null)
+})
+
+test('playlistQueue follows program order and skips unknown ids', () => {
+  const [a, b] = SONGS
+  const q = playlistQueue({ 'rot-ruou': [b.id], 'don-khach': [a.id, 'missing'] })
+  assert.deepEqual(q.map((x) => [x.slot, x.song.id]), [['don-khach', a.id], ['rot-ruou', b.id]])
+  assert.deepEqual(playlistQueue(null), [])
+})
+
+test('fmtTime formats m:ss and tolerates bad input', () => {
+  assert.equal(fmtTime(0), '0:00')
+  assert.equal(fmtTime(65.9), '1:05')
+  assert.equal(fmtTime(NaN), '0:00')
+  assert.equal(fmtTime(Infinity), '0:00')
+})
