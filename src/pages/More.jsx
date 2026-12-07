@@ -13,7 +13,7 @@ export function Seating() {
       <h1 style={{ fontSize: 28, marginBottom: 12 }}>Sơ đồ bàn tiệc</h1>
       <div className="card">
         <label className="field">Số bàn<input type="number" min="1" value={tables} onChange={(e) => setTables(Math.max(1, +e.target.value || 1))} /></label>
-        <p style={{ color: 'var(--mut)' }}>{guests.length} khách, {per} người/bàn → cần khoảng {Math.ceil(guests.length / per)} bàn. <Link to="/guests">Quản lý khách mời</Link></p>
+        <p style={{ color: 'var(--mut)' }}>{guests.length} khách, {per} người/bàn → cần khoảng {Math.ceil(guests.length / per)} bàn. <Link to="/guests" className="link">Quản lý khách mời</Link></p>
         <p className="muted" style={{ fontSize: 14 }}>Chia theo thứ tự danh sách khách, chỉ để xem nhanh, chưa được lưu.</p>
       </div>
       <div className="grid2">

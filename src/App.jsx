@@ -17,7 +17,7 @@ import { Budget, Guests, Compare } from './pages/Tools.jsx'
 import { NotFound } from './pages/Misc.jsx'
 import { Settings, Quote, Favorites } from './pages/Pages2.jsx'
 import { Documents, VendorDetail } from './pages/Docs.jsx'
-import { Profile, AccountDeletion, Schedule, Board, Invitations, InvitationEdit, InvitationView, Rsvp } from './pages/Pages3.jsx'
+import { Profile, AccountDeletion, Schedule, Board, Invitations, InvitationEdit, InvitationView, OldInviteLink, Rsvp } from './pages/Pages3.jsx'
 import Studios from './pages/Studios.jsx'
 import { Seating } from './pages/More.jsx'
 import { COUPLE } from './couple.js'
@@ -116,8 +116,8 @@ export default function App() {
           <Route path="/invitation/:id/mobile" element={<InvitationView />} />
           <Route path="/invitation/:id/photos" element={<InvitationView />} />
           <Route path="/invitation/:id/rsvp" element={<Rsvp />} />
-          <Route path="/i/:slug" element={<Invitations />} />
-          <Route path="/i2/:slug" element={<Invitations />} />
+          <Route path="/i/:slug" element={<OldInviteLink />} />
+          <Route path="/i2/:slug" element={<OldInviteLink />} />
           <Route path="/vendor/:id" element={<VendorDetail />} />
           <Route path="/venue/:id" element={<VendorDetail />} />
           <Route path="/studio/:id" element={<VendorDetail />} />

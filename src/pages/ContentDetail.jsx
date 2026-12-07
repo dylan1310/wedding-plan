@@ -22,7 +22,7 @@ export default function ContentDetail({ v }) {
       </figure>
 
       <h2 style={h2}>Liên hệ</h2>
-      <div data-testid="vendor-contact" style={{ fontSize: 15 }}>
+      <div data-testid="vendor-contact" className="vcontact" style={{ fontSize: 15 }}>
         {v.address && <p style={row}><MapPin size={16} aria-hidden="true" style={{ flex: 'none', marginTop: 3 }} /><span>{v.address} · <a className="link" href={mapUrl(v)} target="_blank" rel="noopener noreferrer">Xem bản đồ</a></span></p>}
         {v.phone && <p style={row}><Phone size={16} aria-hidden="true" style={{ flex: 'none', marginTop: 3 }} /><span>{v.phone.split('·').map((n, i) => <span key={n}>{i > 0 && ' · '}<a className="link" href={'tel:' + n.replace(/\D/g, '')}>{n.trim()}</a></span>)}</span></p>}
         {v.website && <p style={row}><Globe size={16} aria-hidden="true" style={{ flex: 'none', marginTop: 3 }} /><a className="link" href={v.website} target="_blank" rel="noopener noreferrer">{host(v.website)}</a></p>}

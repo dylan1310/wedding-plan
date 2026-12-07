@@ -127,8 +127,16 @@ test.describe('Profile destructive action', () => {
     await page.getByRole('link', { name: 'Xoá toàn bộ dữ liệu trên thiết bị' }).click()
     await expect(page).toHaveURL(/\/account-deletion$/)
     const list = page.getByTestId('wipe-list')
-    for (const t of ['kế hoạch cưới', 'Email, số điện thoại', 'Bản nháp', 'hoàn tác', 'Khoá AI']) await expect(list).toContainText(t)
+    for (const t of ['kế hoạch cưới', 'Email, số điện thoại', 'Bản nháp', 'hoàn tác']) await expect(list).toContainText(t)
+    // Tính năng đã gỡ không được nhắc tới; khoá AI chỉ nhắc khi máy còn giữ khoá cũ.
+    for (const t of ['nhật ký', 'tin nhắn với Hoa', 'Khoá AI']) await expect(list).not.toContainText(t)
     await expect(page.locator('main')).toContainText('Không bị xoá:')
+  })
+
+  test('an old AI key still on the device is listed for deletion', async ({ page }) => {
+    await seed(page, PLAN, { 'pc-ai': AI })
+    await page.goto('/account-deletion')
+    await expect(page.getByTestId('wipe-list')).toContainText('Khoá AI')
   })
 
   test('dismissing the confirmation keeps all data', async ({ page }) => {
