@@ -4,7 +4,7 @@ import { COUPLE } from '../couple.js'
 import { useStore } from '../store.jsx'
 import { readRaw, writeRaw, flushStorage } from '../storage.js'
 import { wipeAllData } from '../backup.js'
-import { clearAi } from '../ai.js'
+import { clearAi, loadAi } from '../ai.js'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { VENDORS, EXPLORE_CATS, daysTo, fmt } from '../data.js'
 import { PREWEDDING_STUDIOS, PREWEDDING_GUIDE } from '../studios.js'
@@ -20,13 +20,15 @@ const lset = (k, v) => { writeRaw(k, v) }
 export function Profile() {
   const { s, set } = useStore()
   const [email, setEmail] = useState(ls('pc-email')); const [phone, setPhone] = useState(ls('pc-phone'))
+  const emailBad = email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   return (
     <div className="page"><Back title="Thông tin cá nhân" />
       <Card>
         <label className="field">Tên<input value={s.name} onChange={(e) => set({ name: e.target.value })} /></label>
-        <label className="field">Email<input type="email" value={email} onChange={(e) => { setEmail(e.target.value); lset('pc-email', e.target.value) }} /></label>
-        <label className="field">Số điện thoại<input value={phone} onChange={(e) => { setPhone(e.target.value); lset('pc-phone', e.target.value) }} /></label>
-        <Link to="/account-deletion" style={{ color: 'var(--red)' }}>Xoá toàn bộ dữ liệu trên thiết bị</Link>
+        <label className="field">Email<input type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => { setEmail(e.target.value); lset('pc-email', e.target.value) }} aria-invalid={emailBad} aria-describedby={emailBad ? 'err-email' : undefined} /></label>
+        {emailBad && <p id="err-email" className="form-err">Email chưa đúng dạng, ví dụ: ten@gmail.com</p>}
+        <label className="field">Số điện thoại<input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); lset('pc-phone', e.target.value) }} /></label>
+        <Link to="/account-deletion" className="danger-link">Xoá toàn bộ dữ liệu trên thiết bị</Link>
       </Card>
     </div>
   )
@@ -34,9 +36,11 @@ export function Profile() {
 
 export function AccountDeletion() {
   const [err, setErr] = useState('')
+  // Tính năng AI đã gỡ khỏi giao diện; khoá cũ (nếu còn) vẫn bị xoá, nhưng chỉ nhắc tới khi máy thật sự còn giữ.
+  const [hasAi] = useState(() => Object.values(loadAi().keys || {}).some(Boolean))
   const [busy, setBusy] = useState(false)
   const del = async () => {
-    if (!window.confirm('Xoá vĩnh viễn toàn bộ dữ liệu cưới, bản nháp, bản chụp hoàn tác và khoá AI trên thiết bị này? Không thể hoàn tác. Tệp sao lưu đã xuất ra ngoài không bị xoá.')) return
+    if (!window.confirm('Xoá vĩnh viễn toàn bộ dữ liệu cưới, bản nháp, bản chụp hoàn tác' + (hasAi ? ' và khoá AI' : '') + ' trên thiết bị này? Không thể hoàn tác. Tệp sao lưu đã xuất ra ngoài không bị xoá.')) return
     setBusy(true); setErr('')
     const r = await wipeAllData(); clearAi()
     const keysOk = await flushStorage()
@@ -49,11 +53,11 @@ export function AccountDeletion() {
         <p style={{ marginBottom: 8 }}>Plan Cưới không có tài khoản. Mọi thứ chỉ nằm trên thiết bị này, nên thao tác dưới đây xoá dữ liệu trên máy, không xoá tài khoản nào.</p>
         <p style={{ marginBottom: 4 }}><b>Sẽ bị xoá vĩnh viễn, không khôi phục được:</b></p>
         <ul data-testid="wipe-list" style={{ margin: '0 0 8px 20px' }}>
-          <li>Toàn bộ kế hoạch cưới: thông tin cưới, việc cần làm, khách mời, ngân sách, nhà cung cấp, thiệp, nhật ký, lịch hẹn, tin nhắn với Hoa</li>
+          <li>Toàn bộ kế hoạch cưới: thông tin cưới, việc cần làm, khách mời, ngân sách, nhà cung cấp, thiệp, lịch hẹn, nhạc cưới</li>
           <li>Email, số điện thoại đã nhập ở trang này và các cài đặt khác của Plan Cưới</li>
           <li>Bản nháp thông tin cưới chưa lưu</li>
           <li>Bản chụp để hoàn tác lần nhập sao lưu gần nhất (nút Hoàn tác sẽ không dùng được nữa)</li>
-          <li>Khoá AI đã lưu (trên iPhone/iPad là khoá trong Keychain)</li>
+          {hasAi && <li>Khoá AI còn lưu từ phiên bản cũ (trên iPhone/iPad là khoá trong Keychain)</li>}
         </ul>
         <p style={{ marginBottom: 12 }}><b>Không bị xoá:</b> các tệp sao lưu hai bạn đã xuất ra (trong Tệp, Tải về hoặc nơi hai bạn đã gửi). Nên xuất một bản sao lưu ở Của tôi › Sao lưu dữ liệu trước khi xoá.</p>
         <button className="btn sm danger" disabled={busy} aria-busy={busy} onClick={del}>Xoá vĩnh viễn</button>
@@ -252,13 +256,15 @@ export function Invitations() {
     </div>
   )
 }
+// 'YYYY-MM-DD' là ngày theo lịch, không phải mốc UTC: dựng theo giờ máy để không lệch một ngày.
+const localDate = (d) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T00:00' : d)
 function InvCard({ x }) {
   const [, bg, fg] = THEMES[x.theme] || THEMES[0]
   return (
     <div className="invcard" style={{ background: bg, color: fg, borderRadius: 18, textAlign: 'center', maxWidth: 380, margin: '0 auto' }}>
       <p style={{ letterSpacing: '.12em', textTransform: 'uppercase', fontSize: 12 }}>Thiệp cưới</p>
-      <h1 style={{ margin: '8px 0' }}>{x.groom || COUPLE.a} & {x.bride || COUPLE.b}</h1>
-      <p>{x.date ? new Date(x.date).toLocaleDateString('vi-VN', { dateStyle: 'full' }) : <span className="inv-ph">[ngày cưới]</span>}</p><p>{x.place || <span className="inv-ph">[địa điểm]</span>}</p>
+      <h1 style={{ margin: '8px 0' }}>{x.groom?.trim() || <span className="inv-ph">[tên thứ nhất]</span>} & {x.bride?.trim() || <span className="inv-ph">[tên thứ hai]</span>}</h1>
+      <p>{x.date ? localDate(x.date).toLocaleDateString('vi-VN', { dateStyle: 'full' }) : <span className="inv-ph">[ngày cưới]</span>}</p><p className="inv-place">{x.place || <span className="inv-ph">[địa điểm]</span>}</p>
       <p style={{ marginTop: 14, fontStyle: 'italic' }}>{x.msg}</p>
     </div>
   )
@@ -270,18 +276,32 @@ export function InvitationEdit() {
   return (
     <div className="page"><Back title="Sửa thiệp" />
       <div className="grid2 inv-edit"><Card>
-        {[['groom', 'Tên thứ nhất'], ['bride', 'Tên thứ hai'], ['place', 'Địa điểm']].map(([k, l]) => <label key={k} className="field">{l}<input value={x[k]} onChange={(e) => up({ [k]: e.target.value })} /></label>)}
+        {[['groom', 'Tên thứ nhất'], ['bride', 'Tên thứ hai']].map(([k, l]) => <label key={k} className="field">{l}<input value={x[k]} onChange={(e) => up({ [k]: e.target.value })} /></label>)}
+        <label className="field">Địa điểm<textarea rows="2" value={x.place} onChange={(e) => up({ place: e.target.value })} placeholder="Ví dụ: Nhà hàng …, 108 Phạm Văn Đồng, TP.HCM" /></label>
         <label className="field">Ngày cưới<input type="date" value={x.date} onChange={(e) => up({ date: e.target.value })} /></label>
-        <label className="field">Lời mời<textarea rows="3" value={x.msg} onChange={(e) => up({ msg: e.target.value })} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10 }} /></label>
+        <label className="field">Lời mời<textarea rows="3" value={x.msg} onChange={(e) => up({ msg: e.target.value })} /></label>
         <label className="field">Mẫu<select value={x.theme} onChange={(e) => up({ theme: +e.target.value })}>{THEMES.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select></label>
-        <Link to={'/invitation/' + x.id + '/rsvp'} className="btn sm">Ghi khách xác nhận</Link>
+        <div className="chips"><Link to={'/invitation/' + x.id + '/mobile'} className="btn sm secondary">Xem để chụp màn hình</Link><Link to={'/invitation/' + x.id + '/rsvp'} className="btn sm">Ghi khách xác nhận</Link></div>
       </Card><InvCard x={x} /></div>
     </div>
   )
 }
 export function InvitationView() {
   const { s } = useStore(); const { id } = useParams(); const x = (s.invites || []).find((i) => String(i.id) === id)
-  return <div className="page">{x ? <InvCard x={x} /> : <Empty h1 title="Không tìm thấy thiệp" text="" />}</div>
+  if (!x) return <div className="page"><Empty h1 title="Không tìm thấy thiệp" text="Thiệp này không có trên thiết bị. Mở lại từ mục Thiệp cưới." /><Link to="/thiep-cuoi" className="btn sm">Về Thiệp cưới</Link></div>
+  return (
+    <div className="page invview">
+      <h1 className="sr-only">Xem thiệp</h1>
+      <InvCard x={x} />
+      <p className="muted invview-hint">Chụp màn hình để gửi khách qua ứng dụng nhắn tin.</p>
+      <div className="chips invview-actions"><Link to={'/invitation/' + x.id + '/edit'} className="btn sm secondary">Sửa thiệp</Link><Link to="/thiep-cuoi" className="btn sm secondary">Về Thiệp cưới</Link></div>
+    </div>
+  )
+}
+
+// Link /i/… và /i2/… cũ: Plan Cưới không có thiệp online để gửi link, nên nói rõ thay vì mở danh sách thiệp riêng của máy.
+export function OldInviteLink() {
+  return <div className="page"><Empty h1 title="Link thiệp này không còn dùng" text="Plan Cưới không có thiệp online. Thiệp chỉ nằm trên máy của hai bạn; muốn gửi khách thì chụp màn hình thiệp." /><Link to="/thiep-cuoi" className="btn sm">Mở Thiệp cưới</Link></div>
 }
 const normName = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim()
 export function Rsvp() {

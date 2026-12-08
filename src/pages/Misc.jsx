@@ -11,7 +11,7 @@ export function NotFound() {
       <Link to="/" className="btn sm">Về trang chủ</Link>
       <p style={{ margin: '28px 0 12px', fontWeight: 600 }}>Có thể hai bạn đang tìm</p>
       <div className="chips" style={{ justifyContent: 'center' }}>
-        {[['Nhà cung cấp', '/explore'], ['Chuẩn bị', '/prep'], ['Hoa & tráp', '/hoa']].map(([l, to]) => <Link key={to} to={to} className="chip2">{l}</Link>)}
+        {[['Tiệc cưới', '/tiec-cuoi'], ['Ngân sách', '/budget'], ['Khách mời', '/guests'], ['Chuẩn bị', '/prep']].map(([l, to]) => <Link key={to} to={to} className="chip2">{l}</Link>)}
       </div>
     </div>
   )
