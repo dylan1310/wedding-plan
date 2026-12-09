@@ -1,5 +1,6 @@
 // Trang một nhóm nhà cung cấp (Tiệc cưới, Chụp ảnh, Trang phục & làm đẹp, Nhẫn & trang sức, Hoa & tráp, Wedding planner).
 // Nhóm khai báo ở src/groups.js. Mỗi nhà cung cấp một thẻ với dải 5 ảnh; bấm vào để xem chi tiết ở /vendor/:id.
+import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { Heart, Scale, Check, Star } from 'lucide-react'
 import { useStore } from '../store.jsx'
@@ -40,7 +41,20 @@ export default function Group() {
   const type = grp.types.includes(want) ? want : grp.types.length === 1 ? grp.types[0] : ''
   const all = VENDORS.filter((v) => grp.types.includes(v.type))
   // Yêu thích của hai bạn lên đầu, còn lại giữ thứ tự đã research.
-  const list = all.filter((v) => !type || v.type === type).sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0))
+  const inType = all.filter((v) => !type || v.type === type)
+  // Tìm, lọc đã lưu và sắp xếp: chỉ hiện khi danh sách đủ dài để cần (trên 6 mục).
+  const [q, setQ] = useState('')
+  const [saved, setSaved] = useState(false)
+  const [sort, setSort] = useState('')
+  const norm = (x) => (x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase()
+  const priced = inType.some((v) => v.priceFrom)
+  const list = inType
+    .filter((v) => !q.trim() || norm(v.name + ' ' + v.area).includes(norm(q.trim())))
+    .filter((v) => !saved || s.favs.includes(v.id))
+    .sort(sort === 'name' ? (a, b) => a.name.localeCompare(b.name, 'vi')
+      : sort === 'price' ? (a, b) => (a.priceFrom ?? Infinity) - (b.priceFrom ?? Infinity)
+      : (a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0))
+  const savedN = inType.filter((v) => s.favs.includes(v.id)).length
   const tog = (k, id) => set((p) => ({ [k]: p[k].includes(id) ? p[k].filter((x) => x !== id) : (k === 'compare' ? [...p[k], id].slice(-3) : [...p[k], id]) }))
   const pick = (v) => set((p) => ({ picks: { ...p.picks, [v.type]: v.id } }))
   const choose = (k) => { const n = new URLSearchParams(sp); if (k) n.set('type', k); else n.delete('type'); setSp(n, { replace: true }) }
@@ -60,6 +74,16 @@ export default function Group() {
       {s.compare.length > 1 && <Link to="/compare" className="btn sm" style={{ marginBottom: 12 }}>So sánh {s.compare.length} nhà cung cấp</Link>}
       {grp.types.includes('studio') && <p style={{ margin: '0 0 12px' }}><Link className="link" to="/so-sanh-studio">So sánh tất cả gói của các studio</Link></p>}
 
+      {inType.length > 6 && <div className="group-tools" data-testid="group-tools">
+        <label className="field"><span className="sr-only">Tìm theo tên hoặc khu vực</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên hoặc khu vực" /></label>
+        <button className={'pill' + (saved ? ' on' : '')} aria-pressed={saved} onClick={() => setSaved(!saved)}><Heart size={14} aria-hidden="true" style={{ verticalAlign: -2 }} /> Đã lưu ({savedN})</button>
+        <label className="sr-only" htmlFor="group-sort">Sắp xếp</label>
+        <select id="group-sort" aria-label="Sắp xếp" className="sel" value={sort} onChange={(e) => setSort(e.target.value)}>
+          <option value="">Gợi ý trước</option><option value="name">Tên A–Z</option>{priced && <option value="price">Giá thấp trước</option>}
+        </select>
+      </div>}
+      <p className="muted group-hint">Tim: lưu lại để xem sau. <b>Chọn</b>: đánh dấu nhà cung cấp hai bạn đã chốt, mỗi loại một (đếm ở mục Đã chọn trong Của tôi).</p>
+      {list.length === 0 && <div className="card" data-testid="group-none"><p style={{ margin: 0 }}>Không có nhà cung cấp khớp.</p><button className="btn sm secondary" style={{ marginTop: 8 }} onClick={() => { setQ(''); setSaved(false) }}>Xoá bộ lọc</button></div>}
       <div data-testid="group-list" style={{ display: 'grid', gap: 12 }}>
         {list.map((v) => {
           const on = s.favs.includes(v.id)

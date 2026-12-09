@@ -475,3 +475,17 @@ a.link::after{content:"";position:absolute;inset:-12px -2px}
 .invview .invcard{width:100%;min-height:min(560px,62dvh);display:flex;flex-direction:column;justify-content:center}
 .invview-hint{text-align:center;margin:0}
 .invview-actions{justify-content:center}
+.linkbtn{background:none;border:0;padding:0 2px;min-height:44px;color:var(--brand-strong);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.inv-theme{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);cursor:pointer;text-align:center;font:inherit}
+.inv-theme:hover{border-color:var(--tfg)}
+.inv-theme:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.inv-mini{display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:120px;padding:12px 8px;border-radius:10px;background:var(--tbg);color:var(--tfg)}
+.inv-mini small{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.inv-mini small:last-child{text-transform:none;letter-spacing:0}
+.inv-mini b{font-family:var(--font-display,serif);font-size:17px;line-height:1.25}
+.inv-theme-name{font-weight:600;font-size:15px}
+.inv-theme-cta{font-size:13px;color:var(--brand-strong);font-weight:600}
+.inv-row .iconbtn.danger{margin-left:12px}
+.group-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+.group-tools .field{flex:1 1 220px;margin:0}
+.group-hint{font-size:13px;margin:0 0 12px}

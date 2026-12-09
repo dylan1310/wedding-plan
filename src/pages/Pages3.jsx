@@ -246,9 +246,12 @@ export function Invitations() {
   return (
     <div className="page"><h1 className="ptitle">Thiệp cưới</h1>
       <p className="muted" data-testid="invite-note" style={{ marginBottom: 12 }}>Chọn mẫu để bắt đầu. Thiệp chỉ xem được trên thiết bị này; Plan Cưới chưa tạo link gửi khách. Muốn gửi, hai bạn chụp màn hình thiệp rồi gửi qua ứng dụng nhắn tin.</p>
-      <div className="vgrid">{THEMES.map(([n, bg, fg], i) => <button key={n} className="card" style={{ background: bg, color: fg, cursor: 'pointer', textAlign: 'center' }} onClick={() => create(i)}><span className="sr-only">Tạo thiệp mẫu </span><b>{n}</b></button>)}</div>
+      <div className="vgrid inv-themes">{THEMES.map(([n, bg, fg], i) => <button key={n} className="inv-theme" data-testid="inv-theme" style={{ '--tbg': bg, '--tfg': fg }} onClick={() => create(i)} aria-label={'Tạo thiệp mẫu ' + n}>
+        <span className="inv-mini" aria-hidden="true"><small>Thiệp cưới</small><b>{COUPLE.a} &amp; {COUPLE.b}</b><small>{s.weddingDate ? localDate(s.weddingDate).toLocaleDateString('vi-VN') : 'Ngày cưới'}</small></span>
+        <span className="inv-theme-name">{n}</span><span className="inv-theme-cta">Dùng mẫu này</span>
+      </button>)}</div>
       <h2 className="sech">Thiệp của tôi</h2>
-      {list.length === 0 ? <Empty title="Chưa có thiệp" text="Chọn một mẫu ở trên." /> : <div className="card">{list.map((x) => <div key={x.id} className="row" data-testid="my-invite">
+      {list.length === 0 ? <Empty title="Chưa có thiệp" text="Chọn một mẫu ở trên." /> : <div className="card">{list.map((x) => <div key={x.id} className="row inv-row" data-testid="my-invite">
         <span className="grow"><b>{title(x)}</b><br /><small className="muted">Mẫu {(THEMES[x.theme] || THEMES[0])[0]}</small></span>
         <Link to={'/invitation/' + x.id + '/edit'} className="btn sm secondary" aria-label={'Sửa thiệp ' + title(x)}>Sửa</Link>
         <Link to={'/invitation/' + x.id + '/mobile'} className="btn sm secondary" aria-label={'Xem thiệp ' + title(x)}>Xem</Link>
