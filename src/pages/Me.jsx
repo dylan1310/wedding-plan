@@ -9,6 +9,7 @@ import { digitsOf, groupDigits } from '../money.js'
 import BackupCard from './Backup.jsx'
 import { flushStorage } from '../storage.js'
 import { NAME_MAX, clearInfoDraft, infoFromState, infoPatch, readInfoDraft, sameInfo, validateInfo, writeInfoDraft } from '../draft.js'
+import { versionLabel } from '../version.js'
 
 // Only routes that do something real on this device. Fake services (mail, business, push, blocked users,
 // contact form, partner invite) are not linked from here.
@@ -147,7 +148,7 @@ export default function Me() {
       ))}
 
       <BackupCard />
-      <p className="muted" style={{ textAlign: 'center', fontSize: 14, display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center' }}><Lock size={14} aria-hidden="true" />Không tài khoản, không máy chủ · Phiên bản 2.2.0</p>
+      <p className="muted" style={{ textAlign: 'center', fontSize: 14, display: 'flex', gap: 6, justifyContent: 'center', alignItems: 'center' }}><Lock size={14} aria-hidden="true" />Không tài khoản, không máy chủ · {versionLabel()}</p>
     </div>
   )
 }

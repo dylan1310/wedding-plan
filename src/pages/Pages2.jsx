@@ -3,6 +3,7 @@ import { Heart, Trash2 } from 'lucide-react'
 import { useStore } from '../store.jsx'
 import { VENDORS, EXPLORE_CATS } from '../data.js'
 import { useUi } from '../ui.jsx'
+import { versionLabel } from '../version.js'
 
 // Page title. Back lives in the top bar (one Back for the whole app).
 const Back = ({ title }) => <h1 className="ptitle">{title}</h1>
@@ -23,7 +24,7 @@ export function Settings() {
         <Link to="/me#backup" className="row">Sao lưu và khôi phục</Link>
         <Link to="/account-deletion" className="row" style={{ color: 'var(--danger)' }}>Xoá toàn bộ dữ liệu</Link>
       </div>
-      <p className="muted" style={{ textAlign: 'center', fontSize: 14 }}>Phiên bản 2.2.0</p>
+      <p className="muted" style={{ textAlign: 'center', fontSize: 14 }} data-testid="app-version">{versionLabel()}</p>
     </div>
   )
 }
