@@ -268,8 +268,8 @@ input.field,textarea.field{border:1px solid var(--line-ui);border-radius:10px;pa
 .toast button{color:var(--toast-action);font-weight:700;min-height:44px;min-width:44px;padding:0 10px;border-radius:var(--r-sm)}
 .textlink{display:inline-flex;align-items:center;min-height:44px;color:var(--brand);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 /* Link nằm trong đoạn văn: giữ nhịp dòng, vùng chạm mở rộng bằng pseudo-element thay vì min-height. */
-p .textlink{display:inline;min-height:0;position:relative}
-p .textlink::after{content:"";position:absolute;inset:-12px -4px}
+p .textlink,.notice .textlink{display:inline;min-height:0;position:relative}
+p .textlink::after,.notice .textlink::after{content:"";position:absolute;inset:-12px -4px}
 .toast button:hover{background:rgb(255 255 255 / .1)}
 .toast .x{color:var(--on-ink);opacity:.8}
 

@@ -14,7 +14,22 @@ export function Seating() {
   const need = Math.max(1, Math.ceil(guests.length / per))
   // Số bàn hai bạn tự đặt được lưu trong kế hoạch (seatTables); chưa đặt thì theo số khách.
   const tables = Math.max(1, +s.seatTables || need)
-  const setTables = (v) => set({ seatTables: Math.max(1, Math.min(200, +v || 1)) })
+  // Ô nhập giữ chuỗi nháp: xoá trắng để gõ lại không bị nhảy về 1; chỉ lưu khi là số 1–200, chuẩn hoá lúc rời ô.
+  const [draft, setDraft] = useState(null)
+  const [tableNote, setTableNote] = useState('')
+  const MAXT = 200
+  const typeTables = (v) => {
+    setDraft(v); setTableNote('')
+    const n = Math.floor(+v)
+    if (v !== '' && n >= 1 && n <= MAXT) set({ seatTables: n })
+  }
+  const commitTables = () => {
+    if (draft === null) return
+    const n = Math.floor(+draft)
+    if (draft === '' || !(n >= 1)) setTableNote('Số bàn tối thiểu là 1. Đã giữ ' + tables + ' bàn.')
+    else if (n > MAXT) { set({ seatTables: MAXT }); setTableNote('Tối đa ' + MAXT + ' bàn.') }
+    setDraft(null)
+  }
   const over = guests.length > tables * per
   if (all.length === 0) return (
     <div className="page">
@@ -30,7 +45,8 @@ export function Seating() {
     <div className="page">
       <h1 className="ptitle">Sơ đồ bàn tiệc</h1>
       <div className="card">
-        <label className="field">Số bàn<input type="number" inputMode="numeric" min="1" max="200" value={tables} onChange={(e) => setTables(e.target.value)} /></label>
+        <label className="field">Số bàn<input type="number" inputMode="numeric" min="1" max={MAXT} value={draft ?? tables} onChange={(e) => typeTables(e.target.value)} onBlur={commitTables} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} aria-describedby={tableNote ? 'seat-note' : undefined} /></label>
+        {tableNote && <p id="seat-note" className="muted" role="status" data-testid="seat-note" style={{ fontSize: 14, marginTop: -4 }}>{tableNote}</p>}
         <label className="checkline"><input type="checkbox" checked={onlyOk} onChange={(e) => setOnlyOk(e.target.checked)} /> Chỉ xếp khách đã xác nhận ({okCount}/{all.length})</label>
         <p className="muted" data-testid="seating-summary">{guests.length} khách, {per} người/bàn → cần khoảng {need} bàn.{s.seatTables && +s.seatTables !== need ? <> <button type="button" className="linkbtn" onClick={() => set({ seatTables: need })}>Đặt lại {need} bàn</button></> : null}</p>
         {over && <p className="form-err" role="status">{guests.length - tables * per} khách chưa có chỗ: tăng số bàn.</p>}

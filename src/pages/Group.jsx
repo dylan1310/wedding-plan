@@ -14,7 +14,7 @@ const LABEL = Object.fromEntries(EXPLORE_CATS.map(([k, l]) => [k, l]))
 export function FavBadge({ v }) {
   if (!v.fav) return null
   return <span data-testid="fav-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 600, padding: '2px 8px', borderRadius: 999, background: 'var(--brand-soft)', color: 'var(--brand-strong)' }}>
-    <Star size={12} aria-hidden="true" fill="currentColor" /> Yêu thích
+    <Star size={12} aria-hidden="true" fill="currentColor" /> Gợi ý
   </span>
 }
 
@@ -82,8 +82,8 @@ export default function Group() {
           <option value="">Gợi ý trước</option><option value="name">Tên A–Z</option>{priced && <option value="price">Giá thấp trước</option>}
         </select>
       </div>}
-      <p className="muted group-hint">Tim: lưu lại để xem sau. <b>Chọn</b>: đánh dấu nhà cung cấp hai bạn đã chốt, mỗi loại một (đếm ở mục Đã chọn trong Của tôi).</p>
-      {list.length === 0 && <div className="card" data-testid="group-none"><p style={{ margin: 0 }}>Không có nhà cung cấp khớp.</p><button className="btn sm secondary" style={{ marginTop: 8 }} onClick={() => { setQ(''); setSaved(false) }}>Xoá bộ lọc</button></div>}
+      <p className="muted group-hint">Tim: lưu lại để xem sau. <b>Chọn</b>: đánh dấu nhà cung cấp hai bạn đã chốt, mỗi loại một (đếm ở mục Đã chốt trong Của tôi).</p>
+      {list.length === 0 && <div className="card" data-testid="group-none"><p style={{ margin: 0 }}>{saved && savedN === 0 ? 'Chưa lưu nhà cung cấp nào ở mục này. Nhấn nút tim trên từng thẻ để lưu lại xem sau.' : 'Không có nhà cung cấp khớp.'}</p><button className="btn sm secondary" style={{ marginTop: 8 }} onClick={() => { setQ(''); setSaved(false) }}>{saved && savedN === 0 ? 'Xem tất cả' : 'Xoá bộ lọc'}</button></div>}
       <div data-testid="group-list" style={{ display: 'grid', gap: 12 }}>
         {list.map((v) => {
           const on = s.favs.includes(v.id)

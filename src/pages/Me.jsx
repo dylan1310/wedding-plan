@@ -84,7 +84,7 @@ export default function Me() {
     toast('Đã cập nhật thông tin cưới')
   }
   const left = s.weddingDate ? daysTo(s.weddingDate) : null
-  const stats = [['Khách mời', s.guests.length, '/guests'], ['Yêu thích', s.favs.length, '/favorites'], ['Đã chọn', Object.keys(s.picks).length, '/explore']]
+  const stats = [['Khách mời', s.guests.length, '/guests'], ['Yêu thích', s.favs.length, '/favorites'], ['Đã chốt', Object.keys(s.picks).length, '/explore']]
   return (
     <div className="page">
       <h1 className="ptitle">Của tôi</h1>

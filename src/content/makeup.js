@@ -16,8 +16,8 @@ export default [
   { id: 402, slug: 'm-larosa', n: 9, name: 'La Rosa Makeup (Hồng Thắm)', area: 'TP.HCM', fav: true,
     phone: '0792 555 655',
     fanpage: 'https://www.facebook.com/hongthamlarosa/',
-    about: 'Chuyên viên trang điểm Lê Thị Hồng Thắm, sáng lập La Rosa Makeup từ tháng 10/2019. Trang điểm cô dâu cho cả váy cưới và áo dài, có mở lớp dạy makeup. Bạn đánh dấu yêu thích.',
-    facts: ['Yêu thích', 'Sáng lập La Rosa Makeup từ 10/2019', 'Có lớp dạy makeup'],
+    about: 'Chuyên viên trang điểm Lê Thị Hồng Thắm, sáng lập La Rosa Makeup từ tháng 10/2019. Trang điểm cô dâu cho cả váy cưới và áo dài, có mở lớp dạy makeup.',
+    facts: ['Sáng lập La Rosa Makeup từ 10/2019', 'Có lớp dạy makeup'],
     cons: ['Không tìm thấy trang Google Maps riêng: xem ảnh cô dâu thật trên fanpage, hỏi lịch thử trang điểm'],
     src: [{ label: 'Fanpage', url: 'https://www.facebook.com/hongthamlarosa/' }] },
 ].map((v) => ({ ...v, type: 'makeup' }))

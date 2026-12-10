@@ -5,7 +5,7 @@ import { useStore } from '../store.jsx'
 import { STAGES, daysTo, lunar } from '../data.js'
 import { useUi } from '../ui.jsx'
 import { tapLight } from '../platform/native.js'
-import { deleteExtraTask, restoreExtraTask, upcomingExtra, listExtra } from '../plan.js'
+import { deleteExtraTask, restoreExtraTask, upcomingAgenda, listExtra } from '../plan.js'
 
 const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 const pad = (n) => String(n).padStart(2, '0')
@@ -54,7 +54,7 @@ export default function Prep() {
   const tasksOn = (d) => s.extraTasks.filter((t) => t.date === key(d))
   const selTasks = s.extraTasks.map((t, i) => ({ ...t, i })).filter((t) => t.date === key(sel))
   const lu = lunar(sel)
-  const upcoming = upcomingExtra(s.extraTasks, 4)
+  const upcoming = upcomingAgenda(s.extraTasks, s.schedule, s.done, 4)
   const [today] = useState(() => key(new Date()))
   const allTasks = listExtra(s.extraTasks, s.done, filter)
   const shown = view === 'day' ? selTasks : allTasks
@@ -172,8 +172,8 @@ export default function Prep() {
         <div>
           <div className="card">
             <h3>Lịch sắp tới</h3>
-            {upcoming.length === 0 ? <p className="muted">Chưa có việc nào sắp tới. Chọn một ngày trên lịch để thêm việc.</p>
-              : upcoming.map((t) => <button key={t.i} className="row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { const d = new Date(t.date + 'T00:00'); setSel(d); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); calRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><span className="grow">{t.title}</span><span className="tag">{t.date.split('-').reverse().slice(0, 2).join('/')}</span></button>)}
+            {upcoming.length === 0 ? <p className="muted">Chưa có việc hay lịch hẹn nào sắp tới. Chọn một ngày trên lịch để thêm việc, hoặc thêm ở <Link to="/schedule" className="textlink">Lịch hẹn</Link>.</p>
+              : upcoming.map((t) => <button key={t.key} data-kind={t.kind} className="row" style={{ width: '100%', textAlign: 'left' }} onClick={() => { const d = new Date(t.date + 'T00:00'); setSel(d); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); calRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }}><span className="grow">{t.title}<br /><small>{t.kind === 'appt' ? 'Lịch hẹn' : 'Việc riêng'}</small></span><span className={'tag' + (t.overdue ? ' warn' : '')}>{t.overdue ? 'Quá hạn · ' : ''}{t.date.split('-').reverse().slice(0, 2).join('/')}</span></button>)}
           </div>
         </div>
       </div>

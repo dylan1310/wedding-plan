@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { applyBackup, wipeAllData, downloadBackup, hasPrevious, importInterrupted, lastExport, describeConflicts, parseBackup, summarize, undoImport } from '../backup.js'
+import { Link } from 'react-router-dom'
+import { applyBackup, downloadBackup, hasPrevious, importInterrupted, lastExport, describeConflicts, parseBackup, summarize, undoImport } from '../backup.js'
 import { useStore } from '../store.jsx'
 import { flushStorage } from '../storage.js'
 import { isNative } from '../platform/share.js'
@@ -11,7 +12,9 @@ export default function BackupCard() {
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
   const last = lastExport()
-  const hasData = s.guests.length + Object.keys(s.done).length + s.favs.length > 0 || !!s.weddingDate || !!s.budget
+  // Có dữ liệu = bất kỳ thứ gì đáng mất: tính cả lịch hẹn, thiệp, nhạc, báo giá… để không ghi đè im lặng.
+  const filled = (v) => (Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.values(v).some(Boolean) : !!v)
+  const hasData = Object.entries(s).some(([k, v]) => k !== 'schemaVersion' && filled(v))
   const stale = hasData && (!last || Date.now() - Date.parse(last) > 14 * 864e5)
   const ok = (t) => setMsg({ ok: true, t })
   const bad = (t) => setMsg({ ok: false, t })
@@ -39,13 +42,6 @@ export default function BackupCard() {
     const r = await undoImport(); if (!r.ok) return bad(r.error)
     ok('Đã hoàn tác. Đang tải lại…'); setTimeout(() => location.reload(), 600)
   }
-  const wipe = async () => {
-    if (!window.confirm('Xóa vĩnh viễn toàn bộ dữ liệu kế hoạch cưới trên thiết bị này? Không thể hoàn tác (bản chụp hoàn tác cũng bị xoá). Khóa AI được giữ lại. Nên xuất bản sao lưu trước.')) return
-    setBusy(true)
-    const r = await wipeAllData()
-    if (!r.ok) { setBusy(false); return bad('Chưa xoá được hết dữ liệu (bộ nhớ thiết bị báo lỗi). Hãy thử lại.') }
-    location.href = import.meta.env.BASE_URL
-  }
   const exportNow = async () => {
     setBusy(true); setMsg({ ok: true, t: 'Đang tạo tệp sao lưu…' })
     const r = await downloadBackup()
@@ -58,8 +54,8 @@ export default function BackupCard() {
     <div className="card" id="backup">
       <h3>Sao lưu dữ liệu</h3>
       <p className="muted" style={{ marginBottom: 8 }}>{isNative()
-        ? 'Dữ liệu chỉ nằm trên iPhone này, không đồng bộ lên mạng. Gỡ ứng dụng là mất dữ liệu. Tệp sao lưu được lưu qua bảng Chia sẻ (ví dụ vào Tệp). Khóa AI không nằm trong bản sao lưu.'
-        : 'Dữ liệu chỉ nằm trong trình duyệt này, không đồng bộ lên mạng. Xóa dữ liệu trình duyệt là mất. Tệp sao lưu được tải về thư mục Tải xuống. Khóa AI không nằm trong bản sao lưu.'}</p>
+        ? 'Dữ liệu chỉ nằm trên iPhone này, không đồng bộ lên mạng. Gỡ ứng dụng là mất dữ liệu. Tệp sao lưu được lưu qua bảng Chia sẻ (ví dụ vào Tệp). Khoá AI không nằm trong bản sao lưu.'
+        : 'Dữ liệu chỉ nằm trong trình duyệt này, không đồng bộ lên mạng. Xoá dữ liệu trình duyệt là mất. Tệp sao lưu được tải về thư mục Tải xuống. Khoá AI không nằm trong bản sao lưu.'}</p>
       <p data-testid="last-export" style={{ marginBottom: 8 }}>Lần xuất gần nhất: <b>{last ? new Date(last).toLocaleString('vi-VN') : 'chưa từng'}</b></p>
       {stale && <p role="status" className="notice warn" style={{ marginBottom: 8 }}>Hai bạn chưa sao lưu trong 14 ngày qua. Nên xuất bản sao lưu.</p>}
       <div className="chips">
@@ -67,7 +63,7 @@ export default function BackupCard() {
         <button className="btn sm secondary" onClick={() => fileRef.current.click()}>Nhập từ tệp…</button>
         {importInterrupted() && <p role="alert" style={{ flexBasis: '100%', color: 'var(--danger)' }}>Lần nhập gần nhất bị gián đoạn, dữ liệu có thể chưa đầy đủ. Bấm "Hoàn tác lần nhập gần nhất" để quay lại dữ liệu trước đó.</p>}
         {hasPrevious() && <button className="btn sm secondary" onClick={undo}>Hoàn tác lần nhập gần nhất</button>}
-        <button className="btn sm danger-ghost" disabled={busy} onClick={wipe}>Xóa dữ liệu</button>
+        <Link to="/account-deletion" className="btn sm danger-ghost">Xoá dữ liệu…</Link>
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" aria-label="Chọn tệp sao lưu" data-testid="import-file" onChange={onFile} style={{ display: 'none' }} />
       {msg && <p role={msg.ok ? 'status' : 'alert'} data-testid="backup-msg" style={{ marginTop: 8, color: msg.ok ? 'inherit' : 'var(--danger)' }}>{msg.t}</p>}
@@ -83,7 +79,7 @@ export default function BackupCard() {
           <div className="chips">
             {hasData && <button className="btn sm" onClick={() => apply('merge')}>Gộp vào dữ liệu hiện tại</button>}
             <button className="btn sm" onClick={() => apply('replace')}>{hasData ? 'Thay thế dữ liệu hiện tại' : 'Nhập dữ liệu'}</button>
-            <button className="btn sm secondary" onClick={() => setParsed(null)}>Hủy</button>
+            <button className="btn sm secondary" onClick={() => setParsed(null)}>Huỷ</button>
           </div>
         </div>
       )}
