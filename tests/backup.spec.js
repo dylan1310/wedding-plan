@@ -145,13 +145,11 @@ test.describe('backup / restore', () => {
     expect(await page.evaluate(() => localStorage.getItem('pc-ai'))).toContain('sk-KEEP')
   })
 
-  test('wipe asks confirm and keeps AI keys', async ({ page }) => {
+  test('backup "Xoá dữ liệu" opens the full deletion page instead of wiping in place', async ({ page }) => {
     await seed(page, populated)
-    await page.evaluate(() => localStorage.setItem('pc-ai', JSON.stringify({ keys: { openai: 'sk-KEEP' } })))
-    page.once('dialog', (d) => d.accept())
-    await page.getByRole('button', { name: 'Xóa dữ liệu' }).click()
-    await page.waitForURL('**/')
-    expect((await readState(page)).guests || []).toHaveLength(0)
-    expect(await page.evaluate(() => localStorage.getItem('pc-ai'))).toContain('sk-KEEP')
+    await page.getByRole('link', { name: 'Xoá dữ liệu…' }).click()
+    await page.waitForURL('**/account-deletion')
+    await expect(page.getByTestId('wipe-list')).toBeVisible()
+    expect((await readState(page)).guests.length).toBeGreaterThan(0)
   })
 })

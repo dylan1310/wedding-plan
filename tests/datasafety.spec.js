@@ -47,7 +47,7 @@ test.describe('D1 permanent delete cannot be undone', () => {
   })
 
   for (const [label, run] of [
-    ['Backup "Xóa dữ liệu"', async (page) => { page.once('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Xóa dữ liệu' }).click() }],
+    ['Backup "Xoá dữ liệu…"', async (page) => { await page.getByRole('link', { name: 'Xoá dữ liệu…' }).click(); page.once('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Xoá vĩnh viễn' }).click() }],
     ['"Xoá vĩnh viễn"', async (page) => { await page.goto('/account-deletion'); page.once('dialog', (d) => d.accept()); await page.getByRole('button', { name: 'Xoá vĩnh viễn' }).click() }],
   ]) {
     test(`${label}: no undo afterwards, also after restart`, async ({ page }) => {

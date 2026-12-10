@@ -13,3 +13,14 @@ export const COUPLE = Object.freeze({
 
 // Name used on documents and headings: the user's saved display name wins, otherwise the couple.
 export const displayName = (savedName) => (typeof savedName === 'string' && savedName.trim()) || COUPLE.full
+
+// Two names for invitations: split the saved display name ("Minh & Lan", "Minh và Lan"),
+// fall back to name + partnerName, then to the couple. Never guesses which name is whose role.
+export function coupleNames(savedName, partnerName) {
+  const n = typeof savedName === 'string' ? savedName.trim() : ''
+  const p = typeof partnerName === 'string' ? partnerName.trim() : ''
+  if (!n) return [COUPLE.a, COUPLE.b]
+  const parts = n.split(/\s*&\s*|\s+và\s+/i).map((x) => x.trim()).filter(Boolean)
+  if (parts.length === 2) return parts
+  return [n, p]
+}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { COUPLE } from '../couple.js'
+import { coupleNames } from '../couple.js'
 import { useStore } from '../store.jsx'
 import { readRaw, writeRaw, flushStorage } from '../storage.js'
 import { wipeAllData } from '../backup.js'
@@ -45,6 +45,7 @@ export function AccountDeletion() {
     const r = await wipeAllData(); clearAi()
     const keysOk = await flushStorage()
     if (!r.ok || !keysOk) { setBusy(false); return setErr('Chưa xoá được hết dữ liệu (bộ nhớ thiết bị báo lỗi). Hãy thử lại.') }
+    try { sessionStorage.setItem('pc-wiped', '1') } catch { /* không có sessionStorage: bỏ qua thông báo */ }
     location.href = import.meta.env.BASE_URL
   }
   return (
@@ -242,12 +243,13 @@ export function Invitations() {
     set((p) => ({ invites: (p.invites || []).filter((y) => y.id !== x.id) }))
     toast('Đã xoá thiệp ' + title(x), { action: { label: 'Hoàn tác', run: () => set((p) => { const cur = p.invites || []; return cur.some((y) => y.id === x.id) ? {} : { invites: insertAt(cur, i, x) } }) } })
   }
-  const create = (i) => { const id = Date.now(); set({ invites: [...list, { id, theme: i, groom: COUPLE.a, bride: COUPLE.b, date: s.weddingDate, place: '', msg: 'Trân trọng kính mời bạn đến dự lễ cưới của chúng tôi.' }] }); nav('/invitation/' + id + '/edit') }
+  const [nameA, nameB] = coupleNames(s.name, s.partnerName)
+  const create = (i) => { const id = Date.now(); set({ invites: [...list, { id, theme: i, groom: nameA, bride: nameB, date: s.weddingDate, place: '', msg: 'Trân trọng kính mời bạn đến dự lễ cưới của chúng tôi.' }] }); nav('/invitation/' + id + '/edit') }
   return (
     <div className="page"><h1 className="ptitle">Thiệp cưới</h1>
       <p className="muted" data-testid="invite-note" style={{ marginBottom: 12 }}>Chọn mẫu để bắt đầu. Thiệp chỉ xem được trên thiết bị này; Plan Cưới chưa tạo link gửi khách. Muốn gửi, hai bạn chụp màn hình thiệp rồi gửi qua ứng dụng nhắn tin.</p>
       <div className="vgrid inv-themes">{THEMES.map(([n, bg, fg], i) => <button key={n} className="inv-theme" data-testid="inv-theme" style={{ '--tbg': bg, '--tfg': fg }} onClick={() => create(i)} aria-label={'Tạo thiệp mẫu ' + n}>
-        <span className="inv-mini" aria-hidden="true"><small>Thiệp cưới</small><b>{COUPLE.a} &amp; {COUPLE.b}</b><small>{s.weddingDate ? localDate(s.weddingDate).toLocaleDateString('vi-VN') : 'Ngày cưới'}</small></span>
+        <span className="inv-mini" aria-hidden="true"><small>Thiệp cưới</small><b>{nameB ? <>{nameA} &amp; {nameB}</> : nameA}</b><small>{s.weddingDate ? localDate(s.weddingDate).toLocaleDateString('vi-VN') : 'Ngày cưới'}</small></span>
         <span className="inv-theme-name">{n}</span><span className="inv-theme-cta">Dùng mẫu này</span>
       </button>)}</div>
       <h2 className="sech">Thiệp của tôi</h2>

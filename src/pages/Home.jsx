@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarHeart, ChevronRight, Users, Wallet, Mail, FileText, CalendarClock, Music } from 'lucide-react'
 import { useStore } from '../store.jsx'
@@ -17,10 +18,15 @@ const ACTIONS = [
   ['/documents', 'Tài liệu', 'Báo cáo ngân sách, kịch bản, mẫu tin nhắn', FileText],
 ]
 
+// Vừa xoá dữ liệu ở /account-deletion (trang tải lại): báo một lần để không tưởng app bị lỗi.
+let wipedOnLoad = (() => { try { const w = sessionStorage.getItem('pc-wiped'); sessionStorage.removeItem('pc-wiped'); return !!w } catch { return false } })()
+
 const dm = (iso) => iso.split('-').reverse().slice(0, 2).join('/')
 
 export default function Home() {
   const { s, set } = useStore()
+  const [wiped, setWiped] = useState(wipedOnLoad)
+  useEffect(() => { wipedOnLoad = false }, [])
   const days = s.weddingDate ? daysTo(s.weddingDate) : null
   const total = STAGES.reduce((a, st) => a + st.tasks.length, 0)
   const doneN = STAGES.reduce((a, st) => a + st.tasks.filter((_, i) => s.done[`${st.id}-${i}`]).length, 0)
@@ -42,6 +48,7 @@ export default function Home() {
   return (
     <div className="page">
       <h1 className="ptitle">{s.name ? `Chào ${s.name}` : COUPLE.full}</h1>
+      {wiped && <div role="status" className="notice ok" data-testid="wiped-notice" style={{ marginBottom: 12 }}><span className="grow">Đã xoá toàn bộ dữ liệu trên thiết bị. Có tệp sao lưu thì nhập lại ở <Link to="/me#backup" className="textlink">Của tôi › Sao lưu</Link>.</span><button className="linkbtn" onClick={() => setWiped(false)}>Đóng</button></div>}
 
       {days === null ? (
         <section className="hero" aria-label="Bắt đầu">
