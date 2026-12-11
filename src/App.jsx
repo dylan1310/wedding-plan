@@ -38,7 +38,32 @@ const Invitations = load(p3, 'Invitations'), InvitationEdit = load(p3, 'Invitati
 const OldInviteLink = load(p3, 'OldInviteLink'), Rsvp = load(p3, 'Rsvp')
 const Studios = load(() => import('./pages/Studios.jsx'))
 const Seating = load(() => import('./pages/More.jsx'), 'Seating')
-const Music = load(() => import('./pages/Music.jsx'))
+const music = () => import('./pages/Music.jsx')
+const Music = load(music)
+
+// Warm the chunks behind the main nav once the first page is idle, so switching tabs
+// does not wait on the network. Failures are ignored: the route loads normally later.
+const PREFETCH = [music, tools, () => import('./pages/Explore.jsx'), () => import('./pages/Group.jsx'), () => import('./pages/Me.jsx'), p3]
+function usePrefetchRoutes() {
+  useEffect(() => {
+    const save = navigator.connection?.saveData
+    if (save) return
+    const run = () => PREFETCH.forEach((f) => f().catch(() => {}))
+    const ric = window.requestIdleCallback
+    const id = ric ? ric(run, { timeout: 4000 }) : setTimeout(run, 2000)
+    return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id))
+  }, [])
+}
+
+// Placeholder while a route chunk loads. Hidden for the first 200ms (CSS) so fast loads do not flash.
+const PageSkeleton = () => (
+  <div className="page page-loading" role="status" aria-live="polite" data-testid="page-loading">
+    <span className="sr-only">Đang tải…</span>
+    <div className="sk sk-title" aria-hidden="true" />
+    <div className="sk sk-card" aria-hidden="true" />
+    <div className="sk sk-card sk-short" aria-hidden="true" />
+  </div>
+)
 
 // Couple wordmark: short names with a serif italic ampersand. Names come from couple.js only.
 const Wordmark = () => <span className="wordmark">{COUPLE.shortA}<i>&amp;</i>{COUPLE.shortB}</span>
@@ -65,6 +90,7 @@ function DataNotice() {
 
 export default function App() {
   const loc = useLocation()
+  usePrefetchRoutes()
   const [title, setTitle] = useState('')
   const root = isRootTab(loc.pathname)
   useEffect(() => {
@@ -109,7 +135,7 @@ export default function App() {
         <DataNotice />
         <main id="main" tabIndex={-1}>
         <ErrorBoundary resetKey={loc.pathname}>
-        <Suspense fallback={<div className="page-loading" role="status" aria-label="Đang tải" />}>
+        <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/prep" element={<Prep />} />
