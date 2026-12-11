@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, Link } from 'react-router-dom'
 import { Navigate } from 'react-router-dom'
 import { Home as HomeI, ClipboardList, Store, User, Heart, Lock, Music as MusicI } from 'lucide-react'
@@ -8,20 +8,37 @@ import { UiProvider, BackButton } from './ui.jsx'
 import { isRootTab, RETIRED_ROUTES, FAKE_ROUTES, REMOVED_ROUTES } from './nav.js'
 import Home from './pages/Home.jsx'
 import Prep from './pages/Prep.jsx'
-import Explore from './pages/Explore.jsx'
-import Group from './pages/Group.jsx'
 import { GROUPS, GROUP_PATHS } from './groups.js'
 import { catIcon } from './icons.js'
-import Me from './pages/Me.jsx'
-import { Budget, Guests, Compare } from './pages/Tools.jsx'
-import { NotFound } from './pages/Misc.jsx'
-import { Settings, Quote, Favorites } from './pages/Pages2.jsx'
-import { Documents, VendorDetail } from './pages/Docs.jsx'
-import { Profile, AccountDeletion, Schedule, Board, Invitations, InvitationEdit, InvitationView, OldInviteLink, Rsvp } from './pages/Pages3.jsx'
-import Studios from './pages/Studios.jsx'
-import { Seating } from './pages/More.jsx'
 import { COUPLE } from './couple.js'
-import Music from './pages/Music.jsx'
+
+// Route-level code splitting: Home and Prep stay in the main bundle (first paint),
+// the rest load on demand. After a deploy an old tab may ask for a chunk that no
+// longer exists: reload once to pick up the new build instead of showing an error.
+const RELOAD_KEY = 'pc-chunk-reload'
+function load(importer, name = 'default') {
+  return lazy(() => importer().then((m) => { sessionStorage.removeItem(RELOAD_KEY); return { default: m[name] } }, (err) => {
+    if (!sessionStorage.getItem(RELOAD_KEY)) { sessionStorage.setItem(RELOAD_KEY, '1'); location.reload(); return new Promise(() => {}) }
+    throw err
+  }))
+}
+const Explore = load(() => import('./pages/Explore.jsx'))
+const Group = load(() => import('./pages/Group.jsx'))
+const Me = load(() => import('./pages/Me.jsx'))
+const tools = () => import('./pages/Tools.jsx')
+const Budget = load(tools, 'Budget'), Guests = load(tools, 'Guests'), Compare = load(tools, 'Compare')
+const NotFound = load(() => import('./pages/Misc.jsx'), 'NotFound')
+const p2 = () => import('./pages/Pages2.jsx')
+const Settings = load(p2, 'Settings'), Quote = load(p2, 'Quote'), Favorites = load(p2, 'Favorites')
+const docs = () => import('./pages/Docs.jsx')
+const Documents = load(docs, 'Documents'), VendorDetail = load(docs, 'VendorDetail')
+const p3 = () => import('./pages/Pages3.jsx')
+const Profile = load(p3, 'Profile'), AccountDeletion = load(p3, 'AccountDeletion'), Schedule = load(p3, 'Schedule'), Board = load(p3, 'Board')
+const Invitations = load(p3, 'Invitations'), InvitationEdit = load(p3, 'InvitationEdit'), InvitationView = load(p3, 'InvitationView')
+const OldInviteLink = load(p3, 'OldInviteLink'), Rsvp = load(p3, 'Rsvp')
+const Studios = load(() => import('./pages/Studios.jsx'))
+const Seating = load(() => import('./pages/More.jsx'), 'Seating')
+const Music = load(() => import('./pages/Music.jsx'))
 
 // Couple wordmark: short names with a serif italic ampersand. Names come from couple.js only.
 const Wordmark = () => <span className="wordmark">{COUPLE.shortA}<i>&amp;</i>{COUPLE.shortB}</span>
@@ -51,17 +68,22 @@ export default function App() {
   const [title, setTitle] = useState('')
   const root = isRootTab(loc.pathname)
   useEffect(() => {
-    const id = setTimeout(() => {
+    // Lazy pages may not have rendered their heading yet: retry briefly.
+    let id, tries = 0
+    const read = () => {
       const h = document.querySelector('main h1, main h2, main h3')
+      if (!h && tries++ < 20) { id = setTimeout(read, 50); return }
       const t = h ? h.textContent.trim() : ''
       setTitle(t)
       document.title = (t ? t + ' – ' : '') + 'Plan Cưới'
-    }, 50)
+    }
+    id = setTimeout(read, 50)
     return () => clearTimeout(id)
   }, [loc.pathname])
   return (
     <UiProvider>
     <div className="shell">
+      <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); m?.focus(); m?.scrollIntoView() }}>Bỏ qua tới nội dung</a>
       <aside className="side" aria-label="Điều hướng chính" data-testid="app-tab-bar">
         <div className="logo"><Wordmark /><small>Plan Cưới</small></div>
         {NAV_TOP.map(([to, label, Icon]) => (
@@ -85,8 +107,9 @@ export default function App() {
           <Link to="/favorites" className="iconbtn" aria-label="Yêu thích"><Heart size={20} aria-hidden="true" /></Link>
         </div>
         <DataNotice />
-        <main>
+        <main id="main" tabIndex={-1}>
         <ErrorBoundary resetKey={loc.pathname}>
+        <Suspense fallback={<div className="page-loading" role="status" aria-label="Đang tải" />}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/prep" element={<Prep />} />
@@ -139,6 +162,7 @@ export default function App() {
           {[...RETIRED_ROUTES, ...FAKE_ROUTES, ...REMOVED_ROUTES].map((p) => <Route key={p} path={p} element={<Navigate to="/" replace />} />)}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
         </main>
       </div>

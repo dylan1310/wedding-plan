@@ -37,7 +37,7 @@ export function Budget() {
         {!s.budget && <p className="muted" style={{ marginTop: 12, fontSize: 14 }}>Nhập tổng ngân sách để xem số tiền gợi ý cho từng hạng mục.</p>}
       </div>
       <div className="card">
-        <h3>Theo hạng mục</h3>
+        <h2 className="ch">Theo hạng mục</h2>
         <table className="tbl">
           <thead><tr><th>Hạng mục</th><th className="num">Gợi ý</th><th style={{ width: '40%' }}>Thực chi (đồng)</th></tr></thead>
           <tbody>

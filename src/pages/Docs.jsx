@@ -77,7 +77,8 @@ export function Documents() {
   }
   return (
     <div className="page">
-      <div className="noprint">
+      {/* Chưa chọn tài liệu: in luôn danh sách thay vì ra trang trắng. */}
+      <div className={doc ? 'noprint' : undefined}>
         <h1 className="ptitle">Tài liệu chuẩn bị cưới</h1>
         <p className="muted" style={{ marginBottom: 12 }}>Soạn sẵn theo thông tin hai bạn đã nhập. Bấm in để lưu thành PDF.</p>
         <div className="grid2">

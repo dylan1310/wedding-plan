@@ -65,6 +65,7 @@ test('Board tracks every pre-wedding studio; status persists and filters', async
 test('researched vendor shows at least 5 real photos credited to its official source', async ({ page }) => {
   await page.goto('/vendor/201')
   const fig = page.getByTestId('vendor-photos')
+  await fig.locator('img').first().waitFor({ state: 'attached' })
   expect(await fig.locator('img').count()).toBeGreaterThanOrEqual(5)
   await expect(fig.locator('figcaption a')).toHaveAttribute('href', /whitepalace\.com\.vn/)
   await expect.poll(() => fig.locator('img').first().evaluate((e) => e.complete && e.naturalWidth), { timeout: 15000 }).toBeGreaterThan(0)
