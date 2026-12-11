@@ -311,6 +311,7 @@ test('seating: empty state links to guests; table count persists; only confirmed
 test('group page: search, saved filter and sort on long lists; Chọn is explained', async ({ page }) => {
   await page.goto('/trang-phuc')
   const items = page.getByTestId('group-item')
+  await items.first().waitFor()
   const total = await items.count()
   expect(total).toBeGreaterThan(6)
   await expect(page.getByText('đánh dấu nhà cung cấp hai bạn đã chốt')).toBeVisible()

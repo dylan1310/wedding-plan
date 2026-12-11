@@ -1,15 +1,18 @@
 // Phần chi tiết một studio pre-wedding: concept tham khảo, gói và giá, bảng giá gốc, câu hỏi nên hỏi.
 // Dữ liệu: src/studios.js. Dùng trong VendorDetail (src/pages/Docs.jsx).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { fmt, VENDORS } from '../data.js'
 import { PKG_KINDS, PREWEDDING_GUIDE, STUDIO_QUESTIONS } from '../studios.js'
 import { Price, SourceNote } from './Studios.jsx'
+import { useFocusTrap } from '../ui.jsx'
 
 // Xem ảnh lớn: phím mũi tên để chuyển ảnh, Esc để đóng.
 function Lightbox({ list, at, setAt, label }) {
   const n = list.length
+  const ref = useRef(null)
+  useFocusTrap(ref)
   useEffect(() => {
     const key = (e) => {
       if (e.key === 'Escape') setAt(null)
@@ -21,7 +24,7 @@ function Lightbox({ list, at, setAt, label }) {
   }, [n, setAt])
   const btn = { background: 'rgba(255,255,255,.15)', color: '#fff', border: 0, borderRadius: 999, width: 44, height: 44, display: 'grid', placeItems: 'center', cursor: 'pointer', flex: 'none' }
   return (
-    <div role="dialog" aria-modal="true" aria-label={label} data-testid="lightbox" onClick={() => setAt(null)}
+    <div ref={ref} role="dialog" aria-modal="true" aria-label={label} data-testid="lightbox" onClick={() => setAt(null)}
       style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,.88)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 12 }}>
       {n > 1 && <button style={btn} aria-label="Ảnh trước" onClick={(e) => { e.stopPropagation(); setAt((at - 1 + n) % n) }}><ChevronLeft /></button>}
       <figure style={{ margin: 0, maxWidth: 'min(1000px, 100%)', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
@@ -29,7 +32,7 @@ function Lightbox({ list, at, setAt, label }) {
         <figcaption style={{ color: '#ddd', fontSize: 14, marginTop: 6 }}>{at + 1} / {n}</figcaption>
       </figure>
       {n > 1 && <button style={btn} aria-label="Ảnh sau" onClick={(e) => { e.stopPropagation(); setAt((at + 1) % n) }}><ChevronRight /></button>}
-      <button style={{ ...btn, position: 'absolute', top: 12, right: 12 }} aria-label="Đóng" autoFocus onClick={() => setAt(null)}><X /></button>
+      <button style={{ ...btn, position: 'absolute', top: 12, right: 12 }} aria-label="Đóng" data-autofocus onClick={() => setAt(null)}><X /></button>
     </div>
   )
 }

@@ -103,7 +103,7 @@ small{font-size:var(--fs-sm)}
 /* ---------- Surfaces ---------- */
 .grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:20px;align-items:start}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px;margin-bottom:16px;box-shadow:var(--shadow-1)}
-.card h3{font-size:var(--fs-lg);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.card h3,.card h2.ch{font-size:var(--fs-lg);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .card h3 a{color:var(--brand-strong);font-size:var(--fs-sm);font-weight:600;padding:14px 10px;margin:-14px -10px}
 .hero{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;position:relative;overflow:hidden;margin-bottom:16px}
 .hero small{font-size:var(--fs-sm);color:var(--ink-3)}
@@ -334,7 +334,7 @@ p .textlink::after,.notice .textlink::after{content:"";position:absolute;inset:-
   .btn:active{transform:none}
 }
 
-@media print{.side,.top,.tabs,.noprint,.modal,.toasts{display:none!important}.main{margin:0!important}.card{box-shadow:none;border:0}.shell{display:block}}
+@media print{.side,.top,.tabs,.noprint,.modal,.toasts,.skip-link,.miniplayer{display:none!important}.main{margin:0!important}.card{box-shadow:none;border:0}.shell{display:block}html,body,.shell,.main,.page,.card{background:#fff!important}}
 /* Phase 2.5: Lucide icons that replace interface emoji */
 .ihead{display:flex;align-items:center;gap:8px}
 .ihead svg{flex:none;color:var(--brand)}
@@ -489,3 +489,8 @@ a.link::after{content:"";position:absolute;inset:-12px -2px}
 .group-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
 .group-tools .field{flex:1 1 220px;margin:0}
 .group-hint{font-size:13px;margin:0 0 12px}
+/* Skip link: ẩn tới khi được focus bằng bàn phím */
+.skip-link{position:fixed;left:12px;top:12px;z-index:1000;padding:10px 14px;border-radius:var(--r-md);background:var(--brand);color:var(--brand-ink);font-weight:600;transform:translateY(-200%);transition:transform .15s}
+.skip-link:focus,.skip-link:focus-visible{transform:none}
+main:focus{outline:none}
+.page-loading{min-height:60vh}

@@ -128,6 +128,7 @@ test.describe('neutral wording', () => {
   test('document templates name the couple, never as cô dâu / chú rể', async ({ page }) => {
     await page.goto('/documents')
     const cards = page.locator('button.doccard')
+    await cards.first().waitFor()
     const n = await cards.count()
     expect(n).toBeGreaterThan(5)
     for (let i = 0; i < n; i++) {

@@ -7,23 +7,33 @@ import { backFallback } from './nav.js'
 
 const UiCtx = createContext(null)
 
-export function Dialog({ title, children, onClose, actions, sheet = true, labelledBy }) {
-  const ref = useRef(null)
+// Giữ Tab trong hộp thoại và trả focus về chỗ cũ khi đóng (dùng cho Dialog và xem ảnh lớn).
+const FOCUSABLE = 'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+export function useFocusTrap(ref, { autoFocus = true } = {}) {
   useEffect(() => {
     const prev = document.activeElement
     const box = ref.current
-    const first = box?.querySelector('[data-autofocus]') || box?.querySelector('button,[href],input,select,textarea')
-    first?.focus()
+    if (autoFocus) (box?.querySelector('[data-autofocus]') || box?.querySelector(FOCUSABLE))?.focus()
     const onKey = (e) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose?.() }
       if (e.key !== 'Tab' || !box) return
-      const els = [...box.querySelectorAll('button:not([disabled]),[href],input,select,textarea')]
+      const els = [...box.querySelectorAll(FOCUSABLE)]
       if (!els.length) return
       const a = els[0]; const z = els[els.length - 1]
-      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus() } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus() }
+      if (!box.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? z : a).focus() }
+      else if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus() } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus() }
     }
     document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus() }
+    return () => { document.removeEventListener('keydown', onKey); if (prev && prev.focus && document.contains(prev)) prev.focus() }
+  }, [ref, autoFocus])
+}
+
+export function Dialog({ title, children, onClose, actions, sheet = true, labelledBy }) {
+  const ref = useRef(null)
+  useFocusTrap(ref)
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose?.() } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
   const id = labelledBy || 'dlg-title'
   return (

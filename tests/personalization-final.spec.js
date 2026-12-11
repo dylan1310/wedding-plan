@@ -117,8 +117,10 @@ test.describe('interface icons', () => {
 
   test('Explore category chips and vendor cards use SVG icons hidden from screen readers', async ({ page }) => {
     await page.goto('/explore')
+    await page.locator('.gtile').first().waitFor()
     expect(await page.locator('.gtile .ic[aria-hidden="true"] svg').count()).toBe(6)
     await page.goto('/explore?q=a')
+    await page.locator('.vimg').first().waitFor()
     // Thẻ nhà cung cấp: ảnh (studio, ảnh minh họa) hoặc icon SVG ẩn khỏi trình đọc màn hình.
     expect(await page.locator('.vimg img, .vimg[aria-hidden="true"] svg').count()).toBeGreaterThan(0)
     expect(await page.locator('.vimg:not([aria-hidden="true"]) svg').count()).toBe(0)
